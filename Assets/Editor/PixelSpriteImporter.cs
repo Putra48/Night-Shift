@@ -6,6 +6,7 @@ public class PixelSpriteImporter : AssetPostprocessor
     void OnPreprocessTexture()
     {
         if (!assetPath.StartsWith("Assets/Sprites/Pixel/")) return;
+
         var ti = (TextureImporter)assetImporter;
         ti.textureType = TextureImporterType.Sprite;
         ti.spriteImportMode = SpriteImportMode.Single;
@@ -17,7 +18,20 @@ public class PixelSpriteImporter : AssetPostprocessor
 
         var s = new TextureImporterSettings();
         ti.ReadTextureSettings(s);
-        s.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+
+        if (assetPath.Contains("/floor_"))
+        {
+            // Lantai: dipakai sebagai Tiled, jadi harus FullRect, Repeat, dan pivot di tengah.
+            ti.wrapMode = TextureWrapMode.Repeat;
+            s.spriteMeshType = SpriteMeshType.FullRect;
+            s.spriteAlignment = (int)SpriteAlignment.Center;
+        }
+        else
+        {
+            ti.wrapMode = TextureWrapMode.Clamp;
+            s.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+        }
+
         ti.SetTextureSettings(s);
     }
 }

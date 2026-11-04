@@ -319,15 +319,15 @@ MonoBehaviour:
 
     Zona         : 6
 
-    Hiding spot 
-    : 5
+    Hiding spot  :
+    5
 
     Tipe task    : 5
 
     Fenomena     : F01 - F07
 
-    Syarat      
-    : Selesaikan Level 1'
+    Syarat       : Selesaikan
+    Level 1'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
   m_sharedMaterial: {fileID: -5672034486239996407, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
@@ -629,6 +629,18 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1297361809}
         m_TargetAssemblyTypeName: ModeSelectMenu, Assembly-CSharp
+        m_MethodName: Back
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 803901524}
+        m_TargetAssemblyTypeName: LevelSelectMenu, Assembly-CSharp
         m_MethodName: Back
         m_Mode: 1
         m_Arguments:
@@ -1200,7 +1212,7 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
-  m_Interactable: 1
+  m_Interactable: 0
   m_TargetGraphic: {fileID: 564697848}
   m_OnClick:
     m_PersistentCalls:
@@ -1863,15 +1875,15 @@ MonoBehaviour:
 
     Zona         : 8
 
-    Hiding spot 
-    : 6
+    Hiding spot  :
+    6
 
     Tipe task    : 6
 
     Fenomena     : F01 - F08
 
-    Syarat      
-    : Selesaikan Level 2'
+    Syarat       : Selesaikan
+    Level 2'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
   m_sharedMaterial: {fileID: -5672034486239996407, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
@@ -1951,6 +1963,56 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 722582228}
   m_CullTransparentMesh: 1
+--- !u!1 &803901523
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 803901525}
+  - component: {fileID: 803901524}
+  m_Layer: 0
+  m_Name: LevelSelectManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &803901524
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803901523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db275559520cb4a44ade3e4bd9ae23aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LevelSelectMenu
+  modeLabel: {fileID: 0}
+  level2Button: {fileID: 0}
+  level3Button: {fileID: 0}
+  level2Label: {fileID: 0}
+  level3Label: {fileID: 0}
+  unlockAllForTesting: 0
+--- !u!4 &803901525
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803901523}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 393.64932, y: 279.67377, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &887330487
 GameObject:
   m_ObjectHideFlags: 0
@@ -2733,6 +2795,18 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+      - m_Target: {fileID: 803901524}
+        m_TargetAssemblyTypeName: LevelSelectMenu, Assembly-CSharp
+        m_MethodName: PlayLevel
+        m_Mode: 3
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 1
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1267538809
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3381,7 +3455,7 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
-  m_Interactable: 1
+  m_Interactable: 0
   m_TargetGraphic: {fileID: 1522718536}
   m_OnClick:
     m_PersistentCalls:
@@ -3771,15 +3845,15 @@ MonoBehaviour:
 
     Zona         : 4
 
-    Hiding spot 
-    : 4
+    Hiding spot  :
+    4
 
     Tipe task    : 3
 
     Fenomena     : F01 - F03
 
-    Syarat      
-    : Tersedia langsung'
+    Syarat       : Tersedia
+    langsung'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
   m_sharedMaterial: {fileID: -5672034486239996407, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
@@ -4197,3 +4271,4 @@ SceneRoots:
   - {fileID: 706600765}
   - {fileID: 640775626}
   - {fileID: 1297361808}
+  - {fileID: 803901525}
