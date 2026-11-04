@@ -1353,7 +1353,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ddaa750868c6eaa4c911a3d4e6380c8a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenu
-  gameScene: Level1
+  gameScene: ModeSelect
 --- !u!4 &898361918
 Transform:
   m_ObjectHideFlags: 0
