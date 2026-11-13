@@ -1,0 +1,74 @@
+using UnityEngine;
+
+public class Door : MonoBehaviour
+{
+    [Header("Gambar (kosongkan Open Sprite = pintu hilang saat terbuka)")]
+    public Sprite closedSprite;
+    public Sprite openSprite;
+
+    [Header("Tabrakan: aktif saat pintu tertutup")]
+    public Collider2D blocker;
+
+    [Header("Buka saat pemain dekat (pintu gudang)")]
+    public bool openNearPlayer = false;
+    public float openRadius = 2f;
+
+    [Header("Buka sendiri, hanya di mode Survival")]
+    public bool randomOpenInSurvival = false;
+    public Vector2 randomInterval = new Vector2(30f, 60f);
+    public float randomOpenTime = 4f;
+
+    public bool IsOpen { get; private set; }
+
+    SpriteRenderer sr;
+    Transform player;
+    bool manualOpen;
+    float holdOpenUntil, nextRandom;
+
+    void Awake()
+    {
+        sr = GetComponent<SpriteRenderer>();
+        if (blocker == null) blocker = GetComponent<Collider2D>();
+        if (closedSprite == null && sr != null) closedSprite = sr.sprite;
+    }
+
+    void Start()
+    {
+        var p = GameObject.FindGameObjectWithTag("Player");
+        if (p != null) player = p.transform;
+        nextRandom = Time.time + Random.Range(randomInterval.x, randomInterval.y);
+        Apply(false);
+    }
+
+    void Update()
+    {
+        if (randomOpenInSurvival && GameSession.Mode == "Survival" && Time.time >= nextRandom)
+        {
+            holdOpenUntil = Time.time + randomOpenTime;
+            nextRandom = Time.time + Random.Range(randomInterval.x, randomInterval.y);
+        }
+
+        bool near = openNearPlayer && player != null &&
+                    Vector2.Distance(player.position, transform.position) <= openRadius;
+        bool want = manualOpen || near || Time.time < holdOpenUntil;
+        if (want != IsOpen) Apply(want);
+    }
+
+    void Apply(bool open)
+    {
+        IsOpen = open;
+        if (sr != null)
+        {
+            if (openSprite != null) sr.sprite = open ? openSprite : closedSprite;
+            else sr.enabled = !open;
+        }
+        if (blocker != null) blocker.enabled = !open;
+    }
+
+    // Dipanggil dari script lain (misalnya saat pelanggan datang)
+    public void Open() { manualOpen = true; }
+    public void Close() { manualOpen = false; }
+    public void OpenFor(float seconds) { holdOpenUntil = Time.time + seconds; }
+
+    [ContextMenu("Tes Buka")] void TestOpen() { OpenFor(3f); }
+}
