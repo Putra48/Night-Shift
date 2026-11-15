@@ -178,7 +178,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'Semua mekanik aktif dan entity menjadi ancaman nyata.
 
-    Stats'
+'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
   m_sharedMaterial: {fileID: -5672034486239996407, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
@@ -292,7 +292,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 32, y: -230}
+  m_AnchoredPosition: {x: 32, y: -255}
   m_SizeDelta: {x: 456, y: 280}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &208962160
@@ -627,18 +627,6 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1297361809}
-        m_TargetAssemblyTypeName: ModeSelectMenu, Assembly-CSharp
-        m_MethodName: Back
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
       - m_Target: {fileID: 803901524}
         m_TargetAssemblyTypeName: LevelSelectMenu, Assembly-CSharp
         m_MethodName: Back
@@ -1147,7 +1135,7 @@ GameObject:
   - component: {fileID: 564697848}
   - component: {fileID: 564697847}
   m_Layer: 5
-  m_Name: BtnPilihEkonomi
+  m_Name: BtnLevel2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1217,14 +1205,14 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1297361809}
-        m_TargetAssemblyTypeName: ModeSelectMenu, Assembly-CSharp
-        m_MethodName: ChooseEkonomi
-        m_Mode: 1
+      - m_Target: {fileID: 803901524}
+        m_TargetAssemblyTypeName: LevelSelectMenu, Assembly-CSharp
+        m_MethodName: PlayLevel
+        m_Mode: 3
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
+          m_IntArgument: 2
           m_FloatArgument: 0
           m_StringArgument: 
           m_BoolArgument: 0
@@ -1800,6 +1788,7 @@ RectTransform:
   m_Children:
   - {fileID: 268610113}
   - {fileID: 1494831225}
+  - {fileID: 1237983145}
   - {fileID: 1240372709}
   - {fileID: 238270126}
   - {fileID: 1639746788}
@@ -1848,7 +1837,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 32, y: -230}
+  m_AnchoredPosition: {x: 32, y: -255}
   m_SizeDelta: {x: 456, y: 280}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &722582230
@@ -1992,12 +1981,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: db275559520cb4a44ade3e4bd9ae23aa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelSelectMenu
-  modeLabel: {fileID: 0}
-  level2Button: {fileID: 0}
-  level3Button: {fileID: 0}
-  level2Label: {fileID: 0}
-  level3Label: {fileID: 0}
-  unlockAllForTesting: 0
+  modeLabel: {fileID: 1237983146}
+  level2Button: {fileID: 564697847}
+  level3Button: {fileID: 1522718535}
+  level2Label: {fileID: 1678450963}
+  level3Label: {fileID: 2126049675}
+  desc1: {fileID: 1131937008}
+  desc2: {fileID: 165489974}
+  desc3: {fileID: 661059690}
+  unlockAllForTesting: 1
 --- !u!4 &803901525
 Transform:
   m_ObjectHideFlags: 0
@@ -2207,7 +2199,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: PILIH MODE EKONOMI
+  m_text: MULAI SHIFT
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
   m_sharedMaterial: {fileID: -5672034486239996407, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
@@ -2563,6 +2555,143 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1136503621}
   m_CullTransparentMesh: 1
+--- !u!1 &1237983144
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1237983145}
+  - component: {fileID: 1237983147}
+  - component: {fileID: 1237983146}
+  m_Layer: 5
+  m_Name: ModeLabel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1237983145
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1237983144}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 706600765}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -140, y: -160}
+  m_SizeDelta: {x: 500, y: 50}
+  m_Pivot: {x: 1, y: 1}
+--- !u!114 &1237983146
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1237983144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: 'MODE: EKONOMI'
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
+  m_sharedMaterial: {fileID: -5672034486239996407, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4278886399
+  m_fontColor: {r: 1, g: 0.62352943, b: 0.039215688, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: -1183493901
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 36
+  m_fontSizeBase: 36
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 0
+  m_HorizontalAlignment: 4
+  m_VerticalAlignment: 256
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_characterHorizontalScale: 1
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 1
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656b
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!222 &1237983147
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1237983144}
+  m_CullTransparentMesh: 1
 --- !u!1 &1240372708
 GameObject:
   m_ObjectHideFlags: 0
@@ -2713,7 +2842,7 @@ GameObject:
   - component: {fileID: 1267538809}
   - component: {fileID: 1267538808}
   m_Layer: 5
-  m_Name: BtnPilihEkonomi
+  m_Name: BtnLevel1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2783,18 +2912,6 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1297361809}
-        m_TargetAssemblyTypeName: ModeSelectMenu, Assembly-CSharp
-        m_MethodName: ChooseEkonomi
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
       - m_Target: {fileID: 803901524}
         m_TargetAssemblyTypeName: LevelSelectMenu, Assembly-CSharp
         m_MethodName: PlayLevel
@@ -3390,7 +3507,7 @@ GameObject:
   - component: {fileID: 1522718536}
   - component: {fileID: 1522718535}
   m_Layer: 5
-  m_Name: BtnPilihEkonomi
+  m_Name: BtnLevel3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3460,14 +3577,14 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1297361809}
-        m_TargetAssemblyTypeName: ModeSelectMenu, Assembly-CSharp
-        m_MethodName: ChooseEkonomi
-        m_Mode: 1
+      - m_Target: {fileID: 803901524}
+        m_TargetAssemblyTypeName: LevelSelectMenu, Assembly-CSharp
+        m_MethodName: PlayLevel
+        m_Mode: 3
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
+          m_IntArgument: 3
           m_FloatArgument: 0
           m_StringArgument: 
           m_BoolArgument: 0
@@ -3704,7 +3821,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: PILIH MODE EKONOMI
+  m_text: MULAI SHIFT
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
   m_sharedMaterial: {fileID: -5672034486239996407, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
@@ -3818,7 +3935,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 32, y: -230}
+  m_AnchoredPosition: {x: 32, y: -255}
   m_SizeDelta: {x: 456, y: 280}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1738940580
@@ -4182,7 +4299,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: PILIH MODE EKONOMI
+  m_text: MULAI SHIFT
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}
   m_sharedMaterial: {fileID: -5672034486239996407, guid: 9f463fc276faa3d49b042ba04e78e40b, type: 2}

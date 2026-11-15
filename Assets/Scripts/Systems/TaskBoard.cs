@@ -53,6 +53,7 @@ public static class TaskBoard
 
     public static void Penalty()
     {
+        ShiftStats.Missed++;   // dihitung di layar hasil shift
         float add = GameSession.Mode == "Survival" ? 12f : 7f;
         PlayerVitals.Disturbance = Mathf.Min(100f, PlayerVitals.Disturbance + add);
         NightHUD.Say("Task terlambat", 2.5f);

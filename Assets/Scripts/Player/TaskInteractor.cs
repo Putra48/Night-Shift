@@ -54,7 +54,12 @@ public class TaskInteractor : MonoBehaviour
         if (t.stage >= t.stageTargets.Length)
         {
             TaskBoard.Complete(t);
-            TaskBoard.Reward(10);
+            // tugas fenomena (breaker, pintu) tidak memberi skor dan tidak dihitung sebagai task kerja
+            if (t.kind != "breaker" && t.kind != "door" && t.kind != "item")
+            {
+                TaskBoard.Reward(10);
+                ShiftStats.Served++;
+            }
         }
         else
         {

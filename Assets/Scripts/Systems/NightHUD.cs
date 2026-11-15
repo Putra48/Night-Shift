@@ -120,10 +120,15 @@ public class NightHUD : MonoBehaviour
         if (list.Count == 0) sb.Append("- tidak ada tugas -");
         for (int i = 0; i < list.Count && i < max; i++)
         {
-            int s = Mathf.Max(0, Mathf.CeilToInt(list[i].remaining));
-            string t = (s / 60) + ":" + (s % 60).ToString("00");
-            if (s <= 15) t = "<color=#ff5555>" + t + "</color>";
-            sb.Append("[ ] ").Append(list[i].title).Append("   ").Append(t).Append("\n");
+            sb.Append("[ ] ").Append(list[i].title);
+            if (list[i].remaining < 3600f)   // tugas fenomena (remaining 9999) tanpa timer
+            {
+                int s = Mathf.Max(0, Mathf.CeilToInt(list[i].remaining));
+                string t = (s / 60) + ":" + (s % 60).ToString("00");
+                if (s <= 15) t = "<color=#ff5555>" + t + "</color>";
+                sb.Append("   ").Append(t);
+            }
+            sb.Append("\n");
         }
         if (list.Count > max) sb.Append("... +" + (list.Count - max) + " lagi");
         taskText.text = sb.ToString();

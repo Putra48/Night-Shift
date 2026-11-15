@@ -19,11 +19,12 @@ public class Door : MonoBehaviour
     public float randomOpenTime = 4f;
 
     public bool IsOpen { get; private set; }
+    public bool Haunted { get; private set; }   // F03: terbuka sendiri sampai diperiksa
 
     SpriteRenderer sr;
     Transform player;
     bool manualOpen;
-    float holdOpenUntil, nextRandom;
+    float holdOpenUntil, nextRandom, suppressNearUntil;
 
     void Awake()
     {
@@ -48,9 +49,9 @@ public class Door : MonoBehaviour
             nextRandom = Time.time + Random.Range(randomInterval.x, randomInterval.y);
         }
 
-        bool near = openNearPlayer && player != null &&
+        bool near = openNearPlayer && player != null && Time.time >= suppressNearUntil &&
                     Vector2.Distance(player.position, transform.position) <= openRadius;
-        bool want = manualOpen || near || Time.time < holdOpenUntil;
+        bool want = manualOpen || Haunted || near || Time.time < holdOpenUntil;
         if (want != IsOpen) Apply(want);
     }
 
@@ -69,6 +70,15 @@ public class Door : MonoBehaviour
     public void Open() { manualOpen = true; }
     public void Close() { manualOpen = false; }
     public void OpenFor(float seconds) { holdOpenUntil = Time.time + seconds; }
+
+    // Fenomena F03: pintu terbuka sendiri, tetap terbuka sampai Settle() dipanggil
+    public void Haunt() { Haunted = true; }
+    public void Settle()
+    {
+        Haunted = false;
+        holdOpenUntil = 0f;
+        suppressNearUntil = Time.time + 2.5f;   // beri waktu pintu terlihat menutup
+    }
 
     [ContextMenu("Tes Buka")] void TestOpen() { OpenFor(3f); }
 }

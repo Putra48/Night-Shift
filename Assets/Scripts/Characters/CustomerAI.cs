@@ -90,9 +90,8 @@ public class CustomerAI : MonoBehaviour
 
         if (!Served)
         {
-            ShiftStats.Missed++;
             ShiftStats.Rating = Mathf.Max(0f, ShiftStats.Rating - 0.5f);
-            TaskBoard.Penalty();
+            TaskBoard.Penalty();   // Penalty() sudah menambah ShiftStats.Missed
         }
 
         // 4. keluar
