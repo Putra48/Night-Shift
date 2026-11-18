@@ -66,10 +66,11 @@ public class EntityAI : MonoBehaviour
 
     [Header("Tampilan")]
     public bool drawEyes = true;
-    public bool showStateLabel = false;
+    public bool showStateLabel = false;     // tombol ` (backquote) saat Play
 
     [Header("Tes cepat (saat Play)")]
     public Cap debugCap = Cap.Auto;
+    public bool demoHotkeys = true;         // F6 Presence, F7 Stalk, F8 Hunt, F9 Retreat, Home = kembali Auto
 
     Transform player;
     PlayerController pc;
@@ -145,6 +146,15 @@ public class EntityAI : MonoBehaviour
     {
         var kb = Keyboard.current;
         if (kb != null && kb.backquoteKey.wasPressedThisFrame) showStateLabel = !showStateLabel;
+
+        if (demoHotkeys && kb != null)
+        {
+            if (kb.f6Key.wasPressedThisFrame) ForceState(State.Presence, Cap.Presence);
+            if (kb.f7Key.wasPressedThisFrame) ForceState(State.Stalk, Cap.Stalk);
+            if (kb.f8Key.wasPressedThisFrame) ForceState(State.Hunt, Cap.Hunt);
+            if (kb.f9Key.wasPressedThisFrame) ForceState(State.Retreat, Cap.Hunt);
+            if (kb.homeKey.wasPressedThisFrame) debugCap = Cap.Auto;
+        }
 
         debugState = Current;
         debugStateTime = stateTime;
@@ -767,7 +777,7 @@ public class EntityAI : MonoBehaviour
         return Sprite.Create(tex, new Rect(0, 0, 5, 3), new Vector2(0.5f, 0.5f), 32f);
     }
 
-    // ================= Tes cepat (klik kanan judul komponen saat Play) =================
+    // ================= Tes cepat =================
 
     void ForceState(State s, Cap cap)
     {

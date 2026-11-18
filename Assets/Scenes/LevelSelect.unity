@@ -1989,7 +1989,7 @@ MonoBehaviour:
   desc1: {fileID: 1131937008}
   desc2: {fileID: 165489974}
   desc3: {fileID: 661059690}
-  unlockAllForTesting: 1
+  unlockAllForTesting: 0
 --- !u!4 &803901525
 Transform:
   m_ObjectHideFlags: 0
