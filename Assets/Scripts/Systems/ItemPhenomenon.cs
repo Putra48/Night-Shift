@@ -3,15 +3,17 @@ using UnityEngine;
 
 // Fenomena F02: barang di rak berpindah. Muncul barang salah tempat di lantai depan rak,
 // pemain harus mengembalikannya (tahan E). Mulai fase Suspicious, sesuai GDD Level 1.
+// Bisa palsu (R06: +5 skor) atau nyata (R07: kehadiran entity +25).
 public class ItemPhenomenon : MonoBehaviour
 {
     public Sprite itemSprite;          // kosong = pakai Resources/BarangBerpindah, lalu gambar kotak bawaan
     public float holdSeconds = 2f;
 
     [Header("Tes cepat (saat Play)")]
-    public bool triggerNow;
+    public bool triggerRealNow;
+    public bool triggerFakeNow;
 
-    class Moved { public GameObject go; public TaskEntry task; }
+    class Moved { public GameObject go; public TaskEntry task; public bool real; }
 
     readonly List<Transform> racks = new List<Transform>();
     readonly List<Moved> active = new List<Moved>();
@@ -51,15 +53,25 @@ public class ItemPhenomenon : MonoBehaviour
         {
             if (!TaskBoard.Tasks.Contains(active[i].task))
             {
-                if (active[i].go != null) Destroy(active[i].go);
+                var m = active[i];
+                if (m.go != null) Destroy(m.go);
                 ShiftStats.PhenomenaChecked++;
-                ShiftStats.Score += 5;
-                NightHUD.Say("Barang dikembalikan ke rak.  +5", 3f);
+                if (m.real)
+                {
+                    EntityAI.AddPresence(25f);                       // R07
+                    NightHUD.Say("Ada yang tidak beres...", 3f);
+                }
+                else
+                {
+                    ShiftStats.Score += 5;                           // R06
+                    NightHUD.Say("Ternyata bukan apa-apa.  +5", 3f);
+                }
                 active.RemoveAt(i);
             }
         }
 
-        if (triggerNow) { triggerNow = false; Trigger(); }
+        if (triggerRealNow) { triggerRealNow = false; Trigger(true); }
+        if (triggerFakeNow) { triggerFakeNow = false; Trigger(false); }
 
         if (clock.Phase == "NORMAL") return;   // GDD: fase Normal hanya fenomena ringan
 
@@ -73,10 +85,10 @@ public class ItemPhenomenon : MonoBehaviour
             default:           timer = Random.Range(30f, 45f); break;
         }
         if (active.Count >= 1) return;   // satu barang pada satu waktu
-        Trigger();
+        Trigger(Random.value < LightPhenomenon.RealChance(clock.Phase));
     }
 
-    void Trigger()
+    void Trigger(bool real)
     {
         if (racks.Count == 0 || active.Count >= 2) return;
 
@@ -107,7 +119,7 @@ public class ItemPhenomenon : MonoBehaviour
             stage = 0
         };
         TaskBoard.Tasks.Insert(0, t);
-        active.Add(new Moved { go = go, task = t });
+        active.Add(new Moved { go = go, task = t, real = real });
 
         ShiftStats.PhenomenaTotal++;
         NightHUD.Say("Ada barang yang bergeser dari rak...", 4f);

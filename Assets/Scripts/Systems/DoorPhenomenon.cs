@@ -3,14 +3,16 @@ using UnityEngine;
 
 // Fenomena F03: pintu ruangan (pintu gudang) terbuka sendiri. Pemain harus memeriksa dan
 // menutupnya (tahan E). Muncul mulai fase Suspicious, sesuai GDD Level 1.
+// Bisa palsu (R06: +5 skor) atau nyata (R07: kehadiran entity +25). Pemain tidak bisa membedakannya dari luar.
 public class DoorPhenomenon : MonoBehaviour
 {
     public float holdSeconds = 1.5f;
 
     [Header("Tes cepat (saat Play)")]
-    public bool triggerNow;
+    public bool triggerRealNow;
+    public bool triggerFakeNow;
 
-    class Haunting { public Door door; public TaskEntry task; }
+    class Haunting { public Door door; public TaskEntry task; public bool real; }
 
     readonly List<Door> doors = new List<Door>();
     readonly List<Haunting> active = new List<Haunting>();
@@ -35,14 +37,25 @@ public class DoorPhenomenon : MonoBehaviour
         {
             if (!TaskBoard.Tasks.Contains(active[i].task))
             {
-                active[i].door.Settle();
+                var h = active[i];
+                h.door.Settle();
                 ShiftStats.PhenomenaChecked++;
-                NightHUD.Say("Pintu ditutup. Tidak ada siapa-siapa.", 3f);
+                if (h.real)
+                {
+                    EntityAI.AddPresence(25f);                       // R07
+                    NightHUD.Say("Ada yang tidak beres...", 3f);
+                }
+                else
+                {
+                    ShiftStats.Score += 5;                           // R06
+                    NightHUD.Say("Ternyata bukan apa-apa.  +5", 3f);
+                }
                 active.RemoveAt(i);
             }
         }
 
-        if (triggerNow) { triggerNow = false; Trigger(); }
+        if (triggerRealNow) { triggerRealNow = false; Trigger(true); }
+        if (triggerFakeNow) { triggerFakeNow = false; Trigger(false); }
 
         if (clock.Phase == "NORMAL") return;   // GDD: fase Normal hanya fenomena ringan (lampu)
 
@@ -56,10 +69,10 @@ public class DoorPhenomenon : MonoBehaviour
             default:           timer = Random.Range(25f, 40f); break;
         }
         if (active.Count >= 1) return;   // satu pintu pada satu waktu
-        Trigger();
+        Trigger(Random.value < LightPhenomenon.RealChance(clock.Phase));
     }
 
-    void Trigger()
+    void Trigger(bool real)
     {
         var closed = new List<Door>();
         foreach (var d in doors)
@@ -86,7 +99,7 @@ public class DoorPhenomenon : MonoBehaviour
             stage = 0
         };
         TaskBoard.Tasks.Insert(0, t);
-        active.Add(new Haunting { door = pick, task = t });
+        active.Add(new Haunting { door = pick, task = t, real = real });
         NightHUD.Say("Sebuah pintu terbuka sendiri...", 4f);
     }
 }

@@ -1805,7 +1805,7 @@ Camera:
   far clip plane: 1000
   field of view: 34
   orthographic: 1
-  orthographic size: 9
+  orthographic size: 4
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -2662,7 +2662,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 1}
+  m_Offset: {x: 0, y: 0.7907021}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0}
@@ -2672,7 +2672,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 2, y: 2}
+  m_Size: {x: 2, y: 1.5814042}
   m_EdgeRadius: 0
 --- !u!114 &762438013
 MonoBehaviour:
@@ -5521,7 +5521,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 1}
+  m_Offset: {x: 0, y: 0.7892952}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0}
@@ -5531,7 +5531,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 2, y: 2}
+  m_Size: {x: 2, y: 1.5785904}
   m_EdgeRadius: 0
 --- !u!114 &1619461788
 MonoBehaviour:
@@ -7370,7 +7370,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 1}
+  m_Offset: {x: 0, y: 0.7857189}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0}
@@ -7380,7 +7380,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 2, y: 2}
+  m_Size: {x: 2, y: 1.5714378}
   m_EdgeRadius: 0
 --- !u!114 &1965736728
 MonoBehaviour:
@@ -7893,7 +7893,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6827185e0c51d3e4db8111a8d915e846, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarknessReveal
-  ambientRadius: 1.6
+  ambientRadius: 1
   coneRadius: 4
   coneAngle: 90
   originOffset: {x: 0, y: 0.6}

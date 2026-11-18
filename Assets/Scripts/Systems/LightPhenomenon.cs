@@ -3,6 +3,7 @@ using UnityEngine;
 
 // Fenomena F01: lampu zona berkedip 4-6 detik, lalu mati (nyata) atau normal lagi (palsu).
 // Frekuensi mengikuti tabel fase di GDD.
+// R07: zona yang benar-benar mati lalu dinyalakan lagi (reset breaker) = fenomena nyata diperiksa -> kehadiran entity +25.
 public class LightPhenomenon : MonoBehaviour
 {
     [Header("Tes cepat (saat Play)")]
@@ -10,6 +11,19 @@ public class LightPhenomenon : MonoBehaviour
     public bool triggerFakeNow;
 
     float timer;
+    readonly Dictionary<LightZone, LightZone.State> last = new Dictionary<LightZone, LightZone.State>();
+
+    // Peluang fenomena nyata per fase (GDD). Dipakai juga oleh DoorPhenomenon dan ItemPhenomenon.
+    public static float RealChance(string phase)
+    {
+        switch (phase)
+        {
+            case "NORMAL":     return 0f;
+            case "SUSPICIOUS": return 0.5f;
+            case "DANGEROUS":  return 0.7f;
+            default:           return 0.85f;
+        }
+    }
 
     void Start()
     {
@@ -30,25 +44,40 @@ public class LightPhenomenon : MonoBehaviour
         var clock = ShiftClock.I;
         if (clock == null || clock.Finished || ShiftResult.Ended) return;
 
+        TrackReset();
+
         if (triggerRealNow) { triggerRealNow = false; Trigger(true); }
         if (triggerFakeNow) { triggerFakeNow = false; Trigger(false); }
 
         timer -= Time.deltaTime * clock.speedMultiplier;
         if (timer > 0f) return;
 
-        float min, max, real;
+        float min, max;
         int maxActive;
         switch (clock.Phase)
         {
-            case "NORMAL":     min = 60f; max = 90f; real = 0f;    maxActive = 1; break;
-            case "SUSPICIOUS": min = 40f; max = 60f; real = 0.5f;  maxActive = 2; break;
-            case "DANGEROUS":  min = 25f; max = 40f; real = 0.7f;  maxActive = 2; break;
-            default:           min = 15f; max = 25f; real = 0.85f; maxActive = 3; break;
+            case "NORMAL":     min = 60f; max = 90f; maxActive = 1; break;
+            case "SUSPICIOUS": min = 40f; max = 60f; maxActive = 2; break;
+            case "DANGEROUS":  min = 25f; max = 40f; maxActive = 2; break;
+            default:           min = 15f; max = 25f; maxActive = 3; break;
         }
         timer = Random.Range(min, max);
 
         if (ActiveCount() >= maxActive) return;
-        Trigger(Random.value < real);
+        Trigger(Random.value < RealChance(clock.Phase));
+    }
+
+    // Zona Off -> On = pemain mereset breaker untuk fenomena nyata (R07)
+    void TrackReset()
+    {
+        foreach (var z in LightZone.All)
+        {
+            LightZone.State prev;
+            if (!last.TryGetValue(z, out prev)) prev = z.Current;
+            if (prev == LightZone.State.Off && z.Current == LightZone.State.On)
+                EntityAI.AddPresence(25f);
+            last[z] = z.Current;
+        }
     }
 
     int ActiveCount()
