@@ -48,7 +48,7 @@ public class NightHUD : MonoBehaviour
         PlayerVitals.Reset();
         subtitleBox.SetActive(false);
         counter = FindFirstObjectByType<ServiceCounter>();
-        Say("Shift dimulai (Mode " + GameSession.Mode + "). Tekan Tab untuk memperbesar daftar tugas.", 4f);
+        Say("Shift dimulai (Mode " + GameSession.Mode + ").", 4f);
     }
 
     public static void Say(string msg, float seconds = 3f)
