@@ -823,7 +823,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 1}
+  m_Offset: {x: 0, y: 0.7884469}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0}
@@ -833,7 +833,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 7, y: 2}
+  m_Size: {x: 7, y: 1.5768938}
   m_EdgeRadius: 0
 --- !u!114 &64340728
 MonoBehaviour:
@@ -1724,7 +1724,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 245631198}
-  - component: {fileID: 245631197}
   m_Layer: 0
   m_Name: Map
   m_TagString: Untagged
@@ -1732,21 +1731,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &245631197
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 245631196}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9ae96beeed6aecf499bccb40d560040a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TileNav
-  mapSize: {x: 40, y: 25}
-  cellSize: 0.5
-  agentRadius: 0.3
 --- !u!4 &245631198
 Transform:
   m_ObjectHideFlags: 0
@@ -2326,7 +2310,7 @@ MonoBehaviour:
   queuePoint: {fileID: 1140205929}
   shopPointsRoot: {fileID: 1242083529}
   entranceDoors:
-  - {fileID: 0}
+  - {fileID: 755894033}
   doorOpenTime: 3.5
   firstDelay: 3
   interval: {x: 20, y: 35}
@@ -2344,7 +2328,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ae96beeed6aecf499bccb40d560040a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TileNav
-  mapSize: {x: 30, y: 18}
+  mapSize: {x: 40, y: 25}
   cellSize: 0.5
   agentRadius: 0.3
 --- !u!4 &411554535
@@ -2944,6 +2928,9 @@ GameObject:
   m_Component:
   - component: {fileID: 502405169}
   - component: {fileID: 502405170}
+  - component: {fileID: 502405173}
+  - component: {fileID: 502405172}
+  - component: {fileID: 502405171}
   m_Layer: 0
   m_Name: PintuToilet
   m_TagString: Untagged
@@ -3013,7 +3000,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -175
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 06ebfe468e9e97b429363f8a55181675, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -3025,6 +3012,85 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &502405171
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 502405168}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd51971f8fad3254c967d34a95cdcb8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Door
+  closedSprite: {fileID: 21300000, guid: 06ebfe468e9e97b429363f8a55181675, type: 3}
+  openSprite: {fileID: 0}
+  blocker: {fileID: 0}
+  openNearPlayer: 1
+  openRadius: 0.5
+  randomOpenInSurvival: 0
+  randomInterval: {x: 30, y: 60}
+  randomOpenTime: 4
+--- !u!114 &502405172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 502405168}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c15679d48dc50c4ba0014787a56f723, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YSort
+  yOffset: 0
+--- !u!61 &502405173
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 502405168}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0.5}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0}
+    oldSize: {x: 1, y: 2}
+    newSize: {x: 1, y: 2}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 2, y: 1}
+  m_EdgeRadius: 0
 --- !u!1 &507698984
 GameObject:
   m_ObjectHideFlags: 0
@@ -3404,7 +3470,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 1974168142}
-  mapSize: {x: 40, y: 25}
+  mapSize: {x: 40, y: 27}
 --- !u!1 &528581868
 GameObject:
   m_ObjectHideFlags: 0
@@ -4283,6 +4349,9 @@ GameObject:
   m_Component:
   - component: {fileID: 649531933}
   - component: {fileID: 649531934}
+  - component: {fileID: 649531937}
+  - component: {fileID: 649531936}
+  - component: {fileID: 649531935}
   m_Layer: 0
   m_Name: PintuStaf
   m_TagString: Untagged
@@ -4352,7 +4421,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -175
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 06ebfe468e9e97b429363f8a55181675, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -4364,6 +4433,85 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!61 &649531935
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 649531932}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0.5}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0}
+    oldSize: {x: 1, y: 2}
+    newSize: {x: 1, y: 2}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 2, y: 1}
+  m_EdgeRadius: 0
+--- !u!114 &649531936
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 649531932}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c15679d48dc50c4ba0014787a56f723, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YSort
+  yOffset: 0
+--- !u!114 &649531937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 649531932}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd51971f8fad3254c967d34a95cdcb8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Door
+  closedSprite: {fileID: 21300000, guid: 06ebfe468e9e97b429363f8a55181675, type: 3}
+  openSprite: {fileID: 0}
+  blocker: {fileID: 0}
+  openNearPlayer: 1
+  openRadius: 0.5
+  randomOpenInSurvival: 0
+  randomInterval: {x: 30, y: 60}
+  randomOpenTime: 4
 --- !u!1 &703281368
 GameObject:
   m_ObjectHideFlags: 0
@@ -6796,7 +6944,7 @@ MonoBehaviour:
   openSprite: {fileID: 0}
   blocker: {fileID: 968031134}
   openNearPlayer: 1
-  openRadius: 2
+  openRadius: 0.5
   randomOpenInSurvival: 0
   randomInterval: {x: 30, y: 60}
   randomOpenTime: 4
@@ -7593,7 +7741,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1132622311
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8054,7 +8202,7 @@ Transform:
   m_GameObject: {fileID: 1140205928}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 33.58, y: 13.02, z: 0}
+  m_LocalPosition: {x: 33.85, y: 12.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14860,7 +15008,7 @@ Transform:
   m_GameObject: {fileID: 2116892300}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 34, y: 15.74, z: 0}
+  m_LocalPosition: {x: 34, y: 15.66, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

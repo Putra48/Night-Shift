@@ -4,6 +4,7 @@ using UnityEngine.SceneManagement;
 
 // Bingkai gelap kiri/kanan/atas/bawah untuk Mode Survival (tanpa tekstur, pakai warna titik).
 // Intensitas naik halus mengikuti jam game. Dipasang di Canvas HUD, di belakang elemen HUD.
+// Level 2 dan 3 dibuat lebih gelap lewat ApplyLevelPreset().
 public class SurvivalVignette : MonoBehaviour
 {
     [Header("Bentuk")]
@@ -13,7 +14,7 @@ public class SurvivalVignette : MonoBehaviour
     public Color tint = new Color(0.02f, 0.03f, 0.09f, 1f);
 
     [Header("Intensitas per jam game (menit sejak 22.00)")]
-    public float[] minutes   = { 0f,    110f,  130f,  240f,  360f,  450f };
+    public float[] minutes = { 0f, 110f, 130f, 240f, 360f, 450f };
     public float[] intensity = { 0.05f, 0.10f, 0.60f, 0.80f, 0.92f, 1.00f };
     public float smooth = 2f;
 
@@ -44,8 +45,28 @@ public class SurvivalVignette : MonoBehaviour
         new GameObject("SurvivalVignette").AddComponent<SurvivalVignette>();
     }
 
+    // Pengaturan per level. Level 1 memakai nilai asli di atas.
+    void ApplyLevelPreset()
+    {
+        if (GameSession.Level == 2)
+        {
+            band = 0.38f;
+            maxAlpha = 0.98f;
+            baseShare = 0.18f;
+            intensity = new float[] { 0.08f, 0.22f, 0.78f, 0.92f, 0.98f, 1.00f };
+        }
+        else if (GameSession.Level >= 3)
+        {
+            band = 0.45f;
+            maxAlpha = 1.00f;
+            baseShare = 0.25f;
+            intensity = new float[] { 0.25f, 0.45f, 0.90f, 0.97f, 1.00f, 1.00f };
+        }
+    }
+
     void Awake()
     {
+        ApplyLevelPreset();
         clock = Object.FindFirstObjectByType<ShiftClock>();
 
         Canvas hudCanvas = null;
@@ -82,7 +103,8 @@ public class SurvivalVignette : MonoBehaviour
         Apply();
 
         if (tampilkanLog)
-            Debug.Log("[Vignette] mesh dibuat. HUD=" + (hudCanvas != null) +
+            Debug.Log("[Vignette] mesh dibuat. Level=" + GameSession.Level +
+                      " HUD=" + (hudCanvas != null) +
                       " rect=" + rt.rect.width + "x" + rt.rect.height);
     }
 
@@ -156,13 +178,13 @@ public class VignetteGraphic : MaskableGraphic
 
         // 3 lingkaran titik: luar (alpha 1), tengah, dalam (alpha rendah)
         float aOuter = 1f;
-        float aMid   = Mathf.Lerp(baseF, 1f, 0.40f);
+        float aMid = Mathf.Lerp(baseF, 1f, 0.40f);
         float aInner = baseF;
         if (test) { aOuter = 1f; aMid = 1f; aInner = 1f; }
 
-        AddRing(vh, r, 0f,        0f,        baseCol, aOuter);   // indeks 0-3
+        AddRing(vh, r, 0f, 0f, baseCol, aOuter);   // indeks 0-3
         AddRing(vh, r, mx * 0.5f, my * 0.5f, baseCol, aMid);     // indeks 4-7
-        AddRing(vh, r, mx,        my,        baseCol, aInner);   // indeks 8-11
+        AddRing(vh, r, mx, my, baseCol, aInner);   // indeks 8-11
 
         for (int i = 0; i < 4; i++)
         {

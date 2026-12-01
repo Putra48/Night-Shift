@@ -11,7 +11,7 @@ public class Door : MonoBehaviour
 
     [Header("Buka saat pemain dekat (pintu gudang)")]
     public bool openNearPlayer = false;
-    public float openRadius = 2f;
+    public float openRadius = 2f;   
 
     [Header("Buka sendiri, hanya di mode Survival")]
     public bool randomOpenInSurvival = false;
@@ -25,6 +25,8 @@ public class Door : MonoBehaviour
     Transform player;
     bool manualOpen;
     float holdOpenUntil, nextRandom, suppressNearUntil;
+    Bounds area;
+    bool hasArea;
 
     void Awake()
     {
@@ -38,6 +40,7 @@ public class Door : MonoBehaviour
         var p = GameObject.FindGameObjectWithTag("Player");
         if (p != null) player = p.transform;
         nextRandom = Time.time + Random.Range(randomInterval.x, randomInterval.y);
+        if (blocker != null) { area = blocker.bounds; hasArea = true; }
         Apply(false);
     }
 
@@ -49,8 +52,11 @@ public class Door : MonoBehaviour
             nextRandom = Time.time + Random.Range(randomInterval.x, randomInterval.y);
         }
 
+        float jarak = player == null ? -1f
+            : (hasArea ? Mathf.Sqrt(area.SqrDistance(player.position))
+                       : Vector2.Distance(player.position, transform.position));
         bool near = openNearPlayer && player != null && Time.time >= suppressNearUntil &&
-                    Vector2.Distance(player.position, transform.position) <= openRadius;
+                    jarak <= openRadius;
         bool want = manualOpen || Haunted || near || Time.time < holdOpenUntil;
         if (want != IsOpen) Apply(want);
     }
@@ -81,4 +87,13 @@ public class Door : MonoBehaviour
     }
 
     [ContextMenu("Tes Buka")] void TestOpen() { OpenFor(3f); }
+
+    void OnDrawGizmos()
+    {
+        if (!openNearPlayer) return;
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireCube(hasArea ? area.center : transform.position,
+                            hasArea ? area.size + Vector3.one * openRadius * 2f
+                                    : Vector3.one * openRadius * 2f);
+    }
 }
