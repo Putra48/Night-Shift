@@ -71,10 +71,10 @@ public class HudSkin : MonoBehaviour
         root.offsetMin = Vector2.zero; root.offsetMax = Vector2.zero;
 
         var font = hud.clockText.font;
-        panelW = u * 7.4f;
+        panelW = u * 8.8f;                      // lebih lebar: ruang untuk skor 4-5 digit
 
         // --- Panel A: jam, skor, fase (kiri atas) ---
-        float hA = u * 2.0f;
+        float hA = u * 2.2f;                    // lebih tinggi: Fase tidak menempel ke jam
         var A = Box("PanelA", root, PanelBg);
         Place(A.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1),
               new Vector2(16, -16), new Vector2(panelW, hA));
@@ -91,7 +91,7 @@ public class HudSkin : MonoBehaviour
 
         scoreT = Label("Skor", A.transform, font, u * 0.58f, Orange, TextAlignmentOptions.Right, true);
         Place(scoreT.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1),
-              new Vector2(-14, -10), new Vector2(u * 3.2f, u * 0.8f));
+              new Vector2(-14, -10), new Vector2(u * 3.8f, u * 0.8f));
 
         phaseT = Label("Fase", A.transform, font, u * 0.5f, Color.white, TextAlignmentOptions.Left, true);
         Place(phaseT.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0),

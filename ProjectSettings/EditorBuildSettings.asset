@@ -29,6 +29,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Level2_Survival.unity
     guid: 38cd36746696349418ea9133c6396750
+  - enabled: 1
+    path: Assets/Scenes/Level2_Ekonomi.unity
+    guid: 80a32c82fadcf394091315f516241b62
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

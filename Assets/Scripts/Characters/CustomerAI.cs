@@ -44,8 +44,8 @@ public class CustomerAI : MonoBehaviour
 
     IEnumerator Run()
     {
-        // 1. masuk
-        spawner.OpenDoors();
+        // 1. masuk (suara pintu masuk)
+        spawner.OpenDoors(true);
         yield return MoveTo(spawner.entrancePoint.position);
 
         // 2. pilih barang
@@ -70,7 +70,7 @@ public class CustomerAI : MonoBehaviour
         while (!Served && waited < patience)
         {
             Vector2 slot = spawner.QueueSlot(Queue.IndexOf(this));
-            if (Vector2.Distance(transform.position, slot) > 0.1f)
+            if (Vector2.Distance(transform.position, slot) > 0.4f)
             {
                 atSlot = false;
                 yield return Walk(slot);
@@ -94,11 +94,20 @@ public class CustomerAI : MonoBehaviour
             TaskBoard.Penalty();   // Penalty() sudah menambah ShiftStats.Missed
         }
 
-        // 4. keluar
-        spawner.OpenDoors();
+        // 4. keluar: pintu dibuka saat customer sudah dekat, bukan di awal perjalanan
+        StartCoroutine(BukaPintuSaatDekat(1.5f));
         yield return Walk(spawner.entrancePoint.position);
         yield return MoveTo(spawner.spawnPoint.position);
         Destroy(gameObject);
+    }
+
+    // Tunggu sampai customer dekat pintu masuk, lalu buka pintunya (suara pintu keluar).
+    IEnumerator BukaPintuSaatDekat(float jarak)
+    {
+        Vector2 pintu = spawner.entrancePoint.position;
+        while (Vector2.Distance(transform.position, pintu) > jarak)
+            yield return null;
+        spawner.OpenDoors(false);
     }
 
     IEnumerator Walk(Vector2 target)

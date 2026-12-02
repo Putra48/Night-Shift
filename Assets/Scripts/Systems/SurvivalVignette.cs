@@ -50,10 +50,10 @@ public class SurvivalVignette : MonoBehaviour
     {
         if (GameSession.Level == 2)
         {
-            band = 0.38f;
-            maxAlpha = 0.98f;
-            baseShare = 0.18f;
-            intensity = new float[] { 0.08f, 0.22f, 0.78f, 0.92f, 0.98f, 1.00f };
+            band = 0.40f;
+            maxAlpha = 1.00f;
+            baseShare = 0.28f;
+            intensity = new float[] { 0.08f, 0.20f, 0.55f, 0.80f, 0.95f, 1.00f };
         }
         else if (GameSession.Level >= 3)
         {

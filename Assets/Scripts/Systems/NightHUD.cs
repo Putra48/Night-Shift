@@ -273,4 +273,7 @@ public class NightHUD : MonoBehaviour
 
     [ContextMenu("Tes: HP turun")]
     void TesHP() { PlayerVitals.Health = Mathf.Max(0f, PlayerVitals.Health - 25f); }
+
+    [ContextMenu("Tes: skor +100")]
+    void TesSkor() { TaskBoard.Reward(100); }
 }

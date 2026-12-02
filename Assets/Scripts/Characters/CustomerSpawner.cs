@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Memunculkan pelanggan secara berkala dan menyimpan titik-titik penting (pintu, kasir, titik belanja).
+// Aturan GDD: Survival berhenti saat fase Dangerous, Ekonomi berhenti saat fase Final.
 public class CustomerSpawner : MonoBehaviour
 {
     public CustomerAI[] customerPrefabs;
@@ -15,6 +16,10 @@ public class CustomerSpawner : MonoBehaviour
     [Header("Pintu masuk")]
     public Door[] entranceDoors;
     public float doorOpenTime = 3.5f;
+
+    [Header("Suara pintu masuk (nama klip di prefab AudioManager)")]
+    public string suaraMasuk = "sfx_pintu_masuk";
+    public string suaraKeluar = "sfx_pintu_keluar";
 
     [Header("Waktu muncul (mode Ekonomi)")]
     public float firstDelay = 3f;
@@ -32,9 +37,24 @@ public class CustomerSpawner : MonoBehaviour
         next = Time.time + firstDelay;
     }
 
+    // Aturan GDD: kapan customer baru boleh datang
+    bool BolehMuncul()
+    {
+        var clk = ShiftClock.I;
+        if (clk == null) return true;
+        string fase = (clk.Phase ?? "").ToUpperInvariant();
+
+        if (GameSession.Mode == "Survival")
+            return !(fase.Contains("DANGEROUS") || fase.Contains("CRITICAL") || fase.Contains("FINAL"));
+
+        return !fase.Contains("FINAL");   // Ekonomi: berhenti di fase Final
+    }
+
     void Update()
     {
         alive.RemoveAll(c => c == null);
+        if (!BolehMuncul()) return;   // customer yang sudah di dalam tetap dilayani sampai selesai
+
         if (Time.time >= next && alive.Count < maxCustomers)
         {
             Spawn();
@@ -51,11 +71,13 @@ public class CustomerSpawner : MonoBehaviour
         c.Begin(this);
     }
 
-    public void OpenDoors()
+    // masuk = true: customer masuk. masuk = false: customer keluar.
+    public void OpenDoors(bool masuk = true)
     {
         if (entranceDoors == null) return;
+        string suara = masuk ? suaraMasuk : suaraKeluar;
         for (int i = 0; i < entranceDoors.Length; i++)
-            if (entranceDoors[i] != null) entranceDoors[i].OpenFor(doorOpenTime);
+            if (entranceDoors[i] != null) entranceDoors[i].OpenFor(doorOpenTime, suara);
     }
 
     public List<Transform> PickShopPoints(int count)
