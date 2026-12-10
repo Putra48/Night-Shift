@@ -3,6 +3,7 @@ using UnityEngine;
 
 // Satu zona lampu. Mati = tertutup overlay gelap (GDD: rgba 0,0,0 opacity 94%).
 // Atur posisi (pusat) dan Size lewat Inspector / kotak kuning di Scene. Jangan di-scale.
+// T4: lubang "RevealLingkaran" di sekitar pemain dimatikan. Hanya kerucut senter (RevealKerucut) yang membuka kegelapan.
 public class LightZone : MonoBehaviour
 {
     public enum State { On, Flicker, Off }
@@ -27,6 +28,26 @@ public class LightZone : MonoBehaviour
     float flickerLeft, flickerTick;
     bool flickerDark, flickerThenOff, lastTest;
     static Sprite white;
+
+    // ---- Matikan lubang lingkaran di sekitar pemain ----
+    static SpriteMask[] circleMasks = new SpriteMask[0];
+    static float nextMaskScan;
+
+    static void KillCircleMask()
+    {
+        if (Time.unscaledTime >= nextMaskScan)
+        {
+            nextMaskScan = Time.unscaledTime + 0.5f;
+            var all = FindObjectsByType<SpriteMask>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var list = new List<SpriteMask>();
+            foreach (var m in all)
+                if (m.name.Contains("Lingkaran")) list.Add(m);
+            circleMasks = list.ToArray();
+        }
+
+        foreach (var m in circleMasks)
+            if (m != null && m.enabled) m.enabled = false;
+    }
 
     float DarkAlpha
     {
@@ -125,6 +146,12 @@ public class LightZone : MonoBehaviour
         else if (Current == State.On) a = 0f;
 
         overlay.color = new Color(0f, 0f, 0f, a);
+    }
+
+    // Dijalankan setelah semua Update, jadi menang atas skrip yang menyalakan mask lingkaran
+    void LateUpdate()
+    {
+        KillCircleMask();
     }
 
     void OnDrawGizmos()

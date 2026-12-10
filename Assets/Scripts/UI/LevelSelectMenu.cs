@@ -16,7 +16,15 @@ public class LevelSelectMenu : MonoBehaviour
     public TextMeshProUGUI desc2;
     public TextMeshProUGUI desc3;
 
-    public bool unlockAllForTesting = false;
+    [Header("Buka semua level")]
+    public bool bukaSemuaLevel = true;          // true = semua level bisa dipilih (untuk build ini)
+    public bool unlockAllForTesting = false;    // dipertahankan agar pengaturan lama tidak hilang
+
+    [Header("Warna tombol")]
+    public Color warnaTombolTerbuka = new Color(0.97f, 0.58f, 0.07f, 1f);   // oranye seperti Mulai Shift
+    public Color warnaTeksTerbuka   = new Color(0.12f, 0.12f, 0.16f, 1f);   // teks gelap
+    public Color warnaTombolTerkunci = new Color(0.30f, 0.30f, 0.34f, 1f);
+    public Color warnaTeksTerkunci   = new Color(0.65f, 0.65f, 0.70f, 1f);
 
     void Start()
     {
@@ -38,7 +46,7 @@ public class LevelSelectMenu : MonoBehaviour
             : "Tantangan manajemen. Map besar dengan area luar dan ruang bawah tanah, banyak task, dua panel breaker.";
 
         int unlocked = PlayerPrefs.GetInt("UnlockedLevel", 1);
-        if (unlockAllForTesting) unlocked = 3;
+        if (bukaSemuaLevel || unlockAllForTesting) unlocked = 3;
 
         SetLock(level2Button, level2Label, "LEVEL 2", unlocked >= 2);
         SetLock(level3Button, level3Label, "LEVEL 3", unlocked >= 3);
@@ -46,8 +54,17 @@ public class LevelSelectMenu : MonoBehaviour
 
     void SetLock(Button b, TextMeshProUGUI label, string name, bool open)
     {
-        if (b != null) b.interactable = open;
-        if (label != null) label.text = open ? name : name + "  (TERKUNCI)";
+        if (b != null)
+        {
+            b.interactable = open;
+            if (b.targetGraphic != null)
+                b.targetGraphic.color = open ? warnaTombolTerbuka : warnaTombolTerkunci;
+        }
+        if (label != null)
+        {
+            label.text = open ? name : name + "  (TERKUNCI)";
+            label.color = open ? warnaTeksTerbuka : warnaTeksTerkunci;
+        }
     }
 
     public void PlayLevel(int level)
@@ -56,13 +73,10 @@ public class LevelSelectMenu : MonoBehaviour
         string scene = "Level" + level + "_" + GameSession.Mode;
         if (!Application.CanStreamedLevelBeLoaded(scene))
         {
-            Debug.LogWarning("Scene " + scene + " belum ada, pakai versi Ekonomi.");
-            scene = "Level" + level + "_Ekonomi";
-            if (!Application.CanStreamedLevelBeLoaded(scene))
-            {
-                Debug.LogWarning("Level " + level + " belum dibuat.");
-                return;   // tidak terjadi apa-apa, tidak error
-            }
+            Debug.LogWarning("Scene " + scene + " belum ada.");
+            if (modeLabel != null)
+                modeLabel.text = "Level " + level + " belum tersedia di mode " + GameSession.Mode;
+            return;   // tidak terjadi apa-apa, tidak error
         }
         SceneManager.LoadScene(scene);
     }
