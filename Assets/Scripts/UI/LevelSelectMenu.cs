@@ -20,6 +20,10 @@ public class LevelSelectMenu : MonoBehaviour
     public bool bukaSemuaLevel = true;          // true = semua level bisa dipilih (untuk build ini)
     public bool unlockAllForTesting = false;    // dipertahankan agar pengaturan lama tidak hilang
 
+    [Header("Teks tombol")]
+    public string teksTombol = "MULAI SHIFT";
+    public string teksTerkunci = "TERKUNCI";
+
     [Header("Warna tombol")]
     public Color warnaTombolTerbuka = new Color(0.97f, 0.58f, 0.07f, 1f);   // oranye seperti Mulai Shift
     public Color warnaTeksTerbuka   = new Color(0.12f, 0.12f, 0.16f, 1f);   // teks gelap
@@ -48,11 +52,11 @@ public class LevelSelectMenu : MonoBehaviour
         int unlocked = PlayerPrefs.GetInt("UnlockedLevel", 1);
         if (bukaSemuaLevel || unlockAllForTesting) unlocked = 3;
 
-        SetLock(level2Button, level2Label, "LEVEL 2", unlocked >= 2);
-        SetLock(level3Button, level3Label, "LEVEL 3", unlocked >= 3);
+        SetLock(level2Button, level2Label, unlocked >= 2);
+        SetLock(level3Button, level3Label, unlocked >= 3);
     }
 
-    void SetLock(Button b, TextMeshProUGUI label, string name, bool open)
+    void SetLock(Button b, TextMeshProUGUI label, bool open)
     {
         if (b != null)
         {
@@ -62,9 +66,22 @@ public class LevelSelectMenu : MonoBehaviour
         }
         if (label != null)
         {
-            label.text = open ? name : name + "  (TERKUNCI)";
+            label.text = open ? teksTombol : teksTerkunci;
             label.color = open ? warnaTeksTerbuka : warnaTeksTerkunci;
         }
+    }
+
+    [ContextMenu("Terapkan tampilan terbuka (Editor)")]
+    void TerapkanTampilanEditor()
+    {
+        SetLock(level2Button, level2Label, true);
+        SetLock(level3Button, level3Label, true);
+#if UNITY_EDITOR
+        if (level2Button != null && level2Button.targetGraphic != null) UnityEditor.EditorUtility.SetDirty(level2Button.targetGraphic);
+        if (level3Button != null && level3Button.targetGraphic != null) UnityEditor.EditorUtility.SetDirty(level3Button.targetGraphic);
+        if (level2Label != null) UnityEditor.EditorUtility.SetDirty(level2Label);
+        if (level3Label != null) UnityEditor.EditorUtility.SetDirty(level3Label);
+#endif
     }
 
     public void PlayLevel(int level)

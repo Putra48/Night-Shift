@@ -14,7 +14,7 @@ public class StairTeleport : MonoBehaviour
     public float tahanDetik = 0.4f;
 
     [Header("Layar loading")]
-    public float durasiLoading = 2f;       // total layar hitam (detik)
+    public float durasiLoading = 3f;       // total layar hitam (detik)
     public float lamaFadeGelap = 0.3f;
     public float lamaFadeTerang = 0.4f;
     public string suaraLangkah = "sfx_langkah_tangga";

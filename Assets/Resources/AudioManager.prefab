@@ -51,3 +51,16 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 2a31d3156f3626b4e85397100d876e1b, type: 3}
   - {fileID: 8300000, guid: aab91f672f7aefa4388d9120a03b44a0, type: 3}
   - {fileID: 8300000, guid: c65ef22e29c2fd546b4fc10fd33ab02b, type: 3}
+  - {fileID: 8300000, guid: 71846fdac89d84f4f8730b88cc2c24b7, type: 3}
+  - {fileID: 8300000, guid: 030a8eba5109e584db83a53c85c02376, type: 3}
+  - {fileID: 8300000, guid: f5e609857bd69ae4ea384f3267660c3b, type: 3}
+  - {fileID: 8300000, guid: c7bca997e4be55a499ab87576e8dde90, type: 3}
+  - {fileID: 8300000, guid: d242bcd3b3be52844a369d679fca4357, type: 3}
+  - {fileID: 8300000, guid: efe5730240b3ad94eb49fa69f5f26eab, type: 3}
+  - {fileID: 8300000, guid: 07137786a068e6643a4724ccab362ff3, type: 3}
+  musikNormalL12: bgm_L1_L2_Normal
+  musikNormal: bgm_level3_jam10
+  musikSuspicious: bgm_Suspicious
+  musikDangerous: bgm_Suspicious
+  musikCritical: bgm_bahaya
+  musikFinal: bgm_bahaya
