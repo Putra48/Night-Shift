@@ -3,7 +3,6 @@ using UnityEngine;
 
 // Satu zona lampu. Mati = tertutup overlay gelap (GDD: rgba 0,0,0 opacity 94%).
 // Atur posisi (pusat) dan Size lewat Inspector / kotak kuning di Scene. Jangan di-scale.
-// T4: lubang "RevealLingkaran" di sekitar pemain dimatikan. Hanya kerucut senter (RevealKerucut) yang membuka kegelapan.
 public class LightZone : MonoBehaviour
 {
     public enum State { On, Flicker, Off }
@@ -14,10 +13,23 @@ public class LightZone : MonoBehaviour
     public string zoneName = "Zona";
     public Vector2 size = new Vector2(10f, 10f);
 
+    [Header("Panel breaker (Level 3)")]
+    [Tooltip("0 = dikontrol semua panel (Level 1 dan 2). 1 = Panel 1 (gudang, utama). 2 = Panel 2 (basement, cadangan).")]
+    public int breakerGroup = 0;
+    [Tooltip("Centang untuk zona yang gelap sejak awal shift (Area Luar dan Bawah Tanah di Level 3).")]
+    public bool mulaiGelap = false;
+
     [Header("Kegelapan zona mati")]
     [Range(0f, 1f)] public float darkAlphaEkonomi = 0.55f;
     [Range(0f, 1f)] public float darkAlphaSurvival = 0.94f;   // GDD: 94%
     public int overlayOrder = 4000;
+
+    [Header("Suara")]
+    public bool suaraKedip = true;                       // suara saat lampu mulai berkedip
+    public string namaSuaraKedip = "sfx_lampu_kedip";
+    [Tooltip("Centang kalau klipnya pendek (satu 'tak'), supaya bunyi tiap lampu menggelap saat berkedip.")]
+    public bool suaraTiapKedip = false;
+    public float jarakSuara = 30f;                       // makin besar, makin jauh masih terdengar
 
     [Header("Tes cepat (saat Play)")]
     public bool testOff;   // centang = matikan, hapus centang = nyalakan
@@ -28,30 +40,18 @@ public class LightZone : MonoBehaviour
     float flickerLeft, flickerTick;
     bool flickerDark, flickerThenOff, lastTest;
     static Sprite white;
-
-    // ---- Matikan lubang lingkaran di sekitar pemain ----
-    static SpriteMask[] circleMasks = new SpriteMask[0];
-    static float nextMaskScan;
-
-    static void KillCircleMask()
-    {
-        if (Time.unscaledTime >= nextMaskScan)
-        {
-            nextMaskScan = Time.unscaledTime + 0.5f;
-            var all = FindObjectsByType<SpriteMask>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            var list = new List<SpriteMask>();
-            foreach (var m in all)
-                if (m.name.Contains("Lingkaran")) list.Add(m);
-            circleMasks = list.ToArray();
-        }
-
-        foreach (var m in circleMasks)
-            if (m != null && m.enabled) m.enabled = false;
-    }
+    static float suaraTerakhir = -10f;   // jeda bersama, supaya breaker trip (banyak zona) tidak menumpuk suara
 
     float DarkAlpha
     {
         get { return GameSession.Mode == "Survival" ? darkAlphaSurvival : darkAlphaEkonomi; }
+    }
+
+    // Apakah panel dengan nomor ini boleh menyalakan zona ini?
+    // panel 0 (skrip lama tanpa grup) = semua zona, jadi Level 1 dan 2 tidak berubah.
+    public bool DikendalikanPanel(int panel)
+    {
+        return panel == 0 || breakerGroup == 0 || breakerGroup == panel;
     }
 
     void Awake()
@@ -59,6 +59,12 @@ public class LightZone : MonoBehaviour
         All.Add(this);
         Current = State.On;
         BuildOverlay();
+    }
+
+    void Start()
+    {
+        // Level 3: Area Luar dan Bawah Tanah gelap sejak awal (tanpa memicu pesan "lampu mati")
+        if (mulaiGelap && GameSession.Level >= 3) Current = State.Off;
     }
 
     void OnDestroy()
@@ -87,6 +93,15 @@ public class LightZone : MonoBehaviour
         overlay.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
     }
 
+    // Suara lampu kedip. Jeda 0.4 detik antar suara supaya tidak menumpuk.
+    void MainkanSuaraKedip()
+    {
+        if (!suaraKedip || string.IsNullOrEmpty(namaSuaraKedip)) return;
+        if (Time.time - suaraTerakhir < 0.4f) return;
+        suaraTerakhir = Time.time;
+        AudioManager.EfekDi(namaSuaraKedip, transform.position, jarakSuara, 1f, 0.4f);
+    }
+
     // ---------- API ----------
 
     public void StartFlicker(float seconds, bool thenOff)
@@ -97,6 +112,7 @@ public class LightZone : MonoBehaviour
         flickerTick = 0f;
         flickerDark = false;
         flickerThenOff = thenOff;
+        MainkanSuaraKedip();
     }
 
     public void TurnOff()
@@ -133,6 +149,7 @@ public class LightZone : MonoBehaviour
             {
                 flickerDark = !flickerDark;
                 flickerTick = Random.Range(0.08f, 0.3f);
+                if (flickerDark && suaraTiapKedip) MainkanSuaraKedip();
             }
             a = flickerDark ? DarkAlpha : 0f;
 
@@ -148,18 +165,13 @@ public class LightZone : MonoBehaviour
         overlay.color = new Color(0f, 0f, 0f, a);
     }
 
-    // Dijalankan setelah semua Update, jadi menang atas skrip yang menyalakan mask lingkaran
-    void LateUpdate()
-    {
-        KillCircleMask();
-    }
-
     void OnDrawGizmos()
     {
         Gizmos.color = new Color(1f, 0.9f, 0.2f, 0.9f);
         Gizmos.DrawWireCube(transform.position, new Vector3(size.x, size.y, 0f));
 #if UNITY_EDITOR
-        UnityEditor.Handles.Label(transform.position, zoneName);
+        string grup = breakerGroup == 0 ? "" : "  [P" + breakerGroup + "]";
+        UnityEditor.Handles.Label(transform.position, zoneName + grup);
 #endif
     }
 }

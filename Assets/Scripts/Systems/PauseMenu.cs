@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -11,7 +12,10 @@ using UnityEngine.UI;
 // GDD R20 / 3.6: Esc = pause, mini map statis di pause screen.
 // Survival: dunia tetap berjalan 2 detik setelah pause (pemain terkunci), baru berhenti.
 // Marker task hanya di Mode Ekonomi.
-// Nama zona dan nomor rak di mini map dibuat otomatis, berlaku di semua level dan mode.
+// Mini map punya dua tombol lantai: L1 (toko) dan B1 (basement). Level tanpa basement hanya punya L1.
+// Nama zona di tengah tiap zona, nomor rak dibuat otomatis, berlaku di semua level dan mode.
+// Nomor rak bisa diatur sendiri: beri nama objek rak "#angka", misalnya "Rak Kiri #3".
+// Panel pengaturan volume ada di dalam skrip ini (tidak butuh SettingsMenu.cs).
 public class PauseMenu : MonoBehaviour
 {
     public static bool IsPaused { get; private set; }
@@ -29,12 +33,28 @@ public class PauseMenu : MonoBehaviour
     static readonly Color teksRedup   = new Color(0.58f, 0.61f, 0.68f, 1f);
     static TMP_FontAsset fontDipakai;
 
-    GameObject root, controlsPanel, tugasSwatch, tugasTeks;
+    class RakItem { public Bounds b; public int no; }
+
+    GameObject root, controlsPanel, settingsPanel, tugasSwatch, tugasTeks;
     RectTransform mapRect, playerDot;
     RawImage mapImg;
-    TextMeshProUGUI cJam, cFase, cMode, cLevel, cSkor, legendaRak;
+    TextMeshProUGUI cJam, cFase, cMode, cLevel, cSkor, legendaRak, rakJudul;
     Texture2D mapTex;
     readonly List<GameObject> labels = new List<GameObject>();
+
+    // lantai mini map: 0 = L1 (toko), 1 = B1 (basement)
+    int lantai;
+    bool adaBasement;
+    Rect floorR;
+    Image tombolL1, tombolB1;
+    Outline olL1, olB1;
+    TextMeshProUGUI teksL1, teksB1;
+
+    // panel pengaturan
+    Slider sliderUtama, sliderEfek, sliderMusik;
+    TextMeshProUGUI persenUtama, persenEfek, persenMusik;
+    float awalUtama, awalEfek, awalMusik;
+    float terakhirContoh;
 
     float xMin, yMin, xMax, yMax, scale, offX, offY;
     bool graceRunning, prevLocked;
@@ -59,6 +79,11 @@ public class PauseMenu : MonoBehaviour
         IsPaused = false;
     }
 
+    bool PengaturanTerbuka()
+    {
+        return settingsPanel != null && settingsPanel.activeSelf;
+    }
+
     void Update()
     {
         var kb = Keyboard.current;
@@ -74,7 +99,7 @@ public class PauseMenu : MonoBehaviour
         {
             if (IsPaused)
             {
-                if (PengaturanTerbuka()) { /* panel pengaturan ditutup lewat tombol Batal / Simpan */ }
+                if (PengaturanTerbuka()) BatalPengaturan();
                 else if (controlsPanel != null && controlsPanel.activeSelf) controlsPanel.SetActive(false);
                 else Resume();
             }
@@ -101,9 +126,11 @@ public class PauseMenu : MonoBehaviour
     {
         if (player == null) return;
         BuildUI();
+        lantai = LantaiPemain();     // peta langsung menampilkan lantai tempat pemain berada
         RebuildMap();
         root.SetActive(true);
         controlsPanel.SetActive(false);
+        settingsPanel.SetActive(false);
         IsPaused = true;
 
         prevLocked = pc != null && pc.InputLocked;
@@ -133,26 +160,97 @@ public class PauseMenu : MonoBehaviour
 
     void ToMenu()
     {
-        var s = GameObject.Find("PengaturanUI");
-        if (s != null) Destroy(s);
         IsPaused = false;
         Time.timeScale = 1f;
         SceneManager.LoadScene("MainMenu");
     }
 
-    // Panel volume (SettingsMenu.cs). Dipanggil lewat nama supaya skrip ini tetap bisa dikompilasi
-    // walaupun SettingsMenu.cs belum ada di proyek.
-    void BukaPengaturan()
+    // ================= Pengaturan volume =================
+    // AudioManager dibaca lewat nama supaya skrip ini tetap bisa dikompilasi
+    // apa pun bentuk AudioManager-nya. Nilai juga disimpan ke PlayerPrefs.
+
+    static float AmbilVol(string nama, string kunci, float def)
     {
-        var tipe = System.Type.GetType("SettingsMenu");
-        MethodInfo m = tipe != null ? tipe.GetMethod("Tampilkan", BindingFlags.Public | BindingFlags.Static) : null;
-        if (m != null) m.Invoke(null, null);
-        else Debug.LogWarning("[Pause] SettingsMenu.cs belum ada di proyek, panel pengaturan tidak bisa dibuka.");
+        var tipe = typeof(AudioManager);
+        var p = tipe.GetProperty(nama, BindingFlags.Public | BindingFlags.Static);
+        if (p != null && p.CanRead && p.PropertyType == typeof(float)) return (float)p.GetValue(null, null);
+        var f = tipe.GetField(nama, BindingFlags.Public | BindingFlags.Static);
+        if (f != null && f.FieldType == typeof(float)) return (float)f.GetValue(null);
+        return PlayerPrefs.GetFloat(kunci, def);
     }
 
-    static bool PengaturanTerbuka()
+    static void AturVol(string nama, string kunci, float v)
     {
-        return GameObject.Find("PengaturanUI") != null;
+        var tipe = typeof(AudioManager);
+        var p = tipe.GetProperty(nama, BindingFlags.Public | BindingFlags.Static);
+        var f = tipe.GetField(nama, BindingFlags.Public | BindingFlags.Static);
+        if (p != null && p.CanWrite && p.PropertyType == typeof(float)) p.SetValue(null, v, null);
+        else if (f != null && f.FieldType == typeof(float)) f.SetValue(null, v);
+        PlayerPrefs.SetFloat(kunci, v);
+    }
+
+    static string Persen(float v) { return Mathf.RoundToInt(v * 100f) + "%"; }
+
+    // bunyi contoh saat slider Efek digeser
+    void MainkanContoh()
+    {
+        if (Time.unscaledTime - terakhirContoh < 0.3f) return;
+        terakhirContoh = Time.unscaledTime;
+
+        MethodInfo m = null;
+        foreach (var mm in typeof(AudioManager).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static))
+            if (mm.Name == "Efek") { m = mm; break; }
+        if (m == null) return;
+
+        var ps = m.GetParameters();
+        if (ps.Length == 0 || ps[0].ParameterType != typeof(string)) return;
+
+        object target = null;
+        if (!m.IsStatic)
+        {
+            target = FindFirstObjectByType<AudioManager>();
+            if (target == null) return;
+        }
+        var args = new object[ps.Length];
+        for (int i = 0; i < ps.Length; i++)
+        {
+            if (i == 0) args[i] = "sfx_pintu_buka";
+            else if (ps[i].HasDefaultValue) args[i] = ps[i].DefaultValue;
+            else args[i] = ps[i].ParameterType.IsValueType ? System.Activator.CreateInstance(ps[i].ParameterType) : null;
+        }
+        m.Invoke(target, args);
+    }
+
+    void BukaPengaturan()
+    {
+        awalUtama = AmbilVol("VolumeUtama", "Vol_Utama", 0.8f);
+        awalEfek = AmbilVol("VolumeEfek", "Vol_Efek", 0.9f);
+        awalMusik = AmbilVol("VolumeMusik", "Vol_Musik", 0.5f);
+
+        sliderUtama.SetValueWithoutNotify(awalUtama);
+        sliderEfek.SetValueWithoutNotify(awalEfek);
+        sliderMusik.SetValueWithoutNotify(awalMusik);
+        persenUtama.text = Persen(awalUtama);
+        persenEfek.text = Persen(awalEfek);
+        persenMusik.text = Persen(awalMusik);
+
+        settingsPanel.SetActive(true);
+        settingsPanel.transform.SetAsLastSibling();
+    }
+
+    void SimpanPengaturan()
+    {
+        PlayerPrefs.Save();
+        settingsPanel.SetActive(false);
+    }
+
+    void BatalPengaturan()
+    {
+        AturVol("VolumeUtama", "Vol_Utama", awalUtama);
+        AturVol("VolumeEfek", "Vol_Efek", awalEfek);
+        AturVol("VolumeMusik", "Vol_Musik", awalMusik);
+        PlayerPrefs.Save();
+        settingsPanel.SetActive(false);
     }
 
     // ================= Info =================
@@ -182,10 +280,63 @@ public class PauseMenu : MonoBehaviour
         }
     }
 
+    // titik kuning hanya tampil kalau pemain berada di lantai yang sedang dilihat
     void UpdatePlayerDot()
     {
         if (playerDot == null || player == null) return;
-        playerDot.anchoredPosition = WorldToMap(player.position);
+        bool di = Di(floorR, player.position, 1.5f);
+        if (playerDot.gameObject.activeSelf != di) playerDot.gameObject.SetActive(di);
+        if (di) playerDot.anchoredPosition = WorldToMap(player.position);
+    }
+
+    // ================= Lantai =================
+
+    static bool IsBasement(string zoneName)
+    {
+        string n = zoneName.ToLower();
+        return n.Contains("bawah") || n.Contains("basement");
+    }
+
+    static Rect RectZona(LightZone z)
+    {
+        Vector2 c = z.transform.position;
+        return new Rect(c.x - z.size.x * 0.5f, c.y - z.size.y * 0.5f, z.size.x, z.size.y);
+    }
+
+    static bool Di(Rect r, Vector2 p, float margin)
+    {
+        return p.x >= r.xMin - margin && p.x <= r.xMax + margin &&
+               p.y >= r.yMin - margin && p.y <= r.yMax + margin;
+    }
+
+    int LantaiPemain()
+    {
+        if (player == null) return 0;
+        foreach (var z in LightZone.All)
+            if (IsBasement(z.zoneName) && Di(RectZona(z), player.position, 1.5f)) return 1;
+        return 0;
+    }
+
+    void PilihLantai(int l)
+    {
+        lantai = l;
+        RebuildMap();
+    }
+
+    void UpdateTombolLantai()
+    {
+        if (tombolL1 == null) return;
+        tombolL1.gameObject.SetActive(adaBasement);
+        tombolB1.gameObject.SetActive(adaBasement);
+        StyleTombol(tombolL1, olL1, teksL1, lantai == 0);
+        StyleTombol(tombolB1, olB1, teksB1, lantai == 1);
+    }
+
+    static void StyleTombol(Image img, Outline ol, TextMeshProUGUI txt, bool aktif)
+    {
+        img.color = aktif ? oranyeGelap : new Color(0.07f, 0.08f, 0.10f, 0.92f);
+        ol.effectColor = aktif ? oranye : garis;
+        txt.color = aktif ? oranye : teksRedup;
     }
 
     // ================= Mini map =================
@@ -212,17 +363,30 @@ public class PauseMenu : MonoBehaviour
         foreach (var l in labels) if (l != null) Destroy(l);
         labels.Clear();
 
-        // batas dunia dari semua zona lampu
-        xMin = float.MaxValue; yMin = float.MaxValue; xMax = float.MinValue; yMax = float.MinValue;
+        // ada basement atau tidak, lalu zona milik lantai yang dipilih
+        adaBasement = false;
+        foreach (var z in LightZone.All) if (IsBasement(z.zoneName)) adaBasement = true;
+        if (!adaBasement) lantai = 0;
+
+        var zl = new List<LightZone>();
         foreach (var z in LightZone.All)
+            if (IsBasement(z.zoneName) == (lantai == 1)) zl.Add(z);
+        if (zl.Count == 0)
         {
-            Vector2 c = z.transform.position;
-            xMin = Mathf.Min(xMin, c.x - z.size.x * 0.5f);
-            xMax = Mathf.Max(xMax, c.x + z.size.x * 0.5f);
-            yMin = Mathf.Min(yMin, c.y - z.size.y * 0.5f);
-            yMax = Mathf.Max(yMax, c.y + z.size.y * 0.5f);
+            lantai = 0;
+            foreach (var z in LightZone.All) zl.Add(z);
+        }
+
+        // batas dunia hanya dari zona lantai ini
+        xMin = float.MaxValue; yMin = float.MaxValue; xMax = float.MinValue; yMax = float.MinValue;
+        foreach (var z in zl)
+        {
+            Rect r = RectZona(z);
+            xMin = Mathf.Min(xMin, r.xMin); xMax = Mathf.Max(xMax, r.xMax);
+            yMin = Mathf.Min(yMin, r.yMin); yMax = Mathf.Max(yMax, r.yMax);
         }
         if (xMin > xMax) { xMin = 0f; yMin = 0f; xMax = 30f; yMax = 18f; }
+        floorR = new Rect(xMin, yMin, xMax - xMin, yMax - yMin);
         xMin -= 0.5f; yMin -= 0.5f; xMax += 0.5f; yMax += 0.5f;
 
         float w = xMax - xMin, h = yMax - yMin;
@@ -235,7 +399,7 @@ public class PauseMenu : MonoBehaviour
         for (int i = 0; i < px.Length; i++) px[i] = bg;
 
         // zona (yang mati lebih gelap)
-        foreach (var z in LightZone.All)
+        foreach (var z in zl)
         {
             Vector2 c = z.transform.position;
             Color32 col = ZoneColor(z.zoneName);
@@ -244,8 +408,9 @@ public class PauseMenu : MonoBehaviour
             DrawRect(px, c.x - z.size.x * 0.5f, c.y - z.size.y * 0.5f, c.x + z.size.x * 0.5f, c.y + z.size.y * 0.5f, col);
         }
 
-        // furnitur dan dinding (BoxCollider2D padat), tanpa hiding spot, pemain, customer, entity
-        var rak = new List<Bounds>();
+        // furnitur dan dinding (BoxCollider2D padat). Semua rak di semua lantai dicatat
+        // (supaya nomornya tetap sama di L1 dan B1), tapi yang digambar hanya lantai ini.
+        var rak = new List<RakItem>();
         foreach (var bc in FindObjectsByType<BoxCollider2D>(FindObjectsSortMode.None))
         {
             if (bc.isTrigger) continue;
@@ -257,6 +422,7 @@ public class PauseMenu : MonoBehaviour
 
             Bounds b = bc.bounds;
             if (b.size.x > w * 0.9f && b.size.y > h * 0.9f) continue;
+            bool dil = Di(floorR, b.center, 1.5f);
 
             Color32 col = new Color32(77, 77, 87, 255);
             string pn = bc.transform.parent != null ? bc.transform.parent.name.ToLower() : "";
@@ -268,15 +434,21 @@ public class PauseMenu : MonoBehaviour
                 col = new Color32(92, 77, 56, 255);
                 if (n.Contains("rak"))
                 {
-                    bool kembar = false;
-                    for (int i = 0; i < rak.Count; i++) if (Tumpang(rak[i], b)) { kembar = true; break; }
-                    if (!kembar) rak.Add(b);
+                    // nomor manual: nama objek mengandung "#angka"
+                    int manual = 0;
+                    var mt = Regex.Match(bc.name, @"#(\d+)");
+                    if (mt.Success) int.TryParse(mt.Groups[1].Value, out manual);
+
+                    int kembar = -1;
+                    for (int i = 0; i < rak.Count; i++) if (Tumpang(rak[i].b, b)) { kembar = i; break; }
+                    if (kembar < 0) rak.Add(new RakItem { b = b, no = manual });
+                    else if (manual > 0 && rak[kembar].no == 0) { rak[kembar].b = b; rak[kembar].no = manual; }
                 }
             }
             else if (n.Contains("mesin") || n.Contains("meja") || n.Contains("timbangan") || n.Contains("kasir"))
                 col = new Color32(102, 102, 117, 255);
 
-            DrawRect(px, b.min.x, b.min.y, b.max.x, b.max.y, col);
+            if (dil) DrawRect(px, b.min.x, b.min.y, b.max.x, b.max.y, col);
         }
 
         if (mapTex == null)
@@ -288,33 +460,44 @@ public class PauseMenu : MonoBehaviour
         mapTex.Apply();
         mapImg.texture = mapTex;
 
-        // nomor rak: atas ke bawah, lalu kiri ke kanan (urutan sama di semua level dan mode)
-        rak.Sort((p, q) =>
+        // nomor rak otomatis (atas ke bawah, lalu kiri ke kanan) untuk rak tanpa "#angka"
+        var dipakaiNo = new HashSet<int>();
+        foreach (var r in rak) if (r.no > 0) dipakaiNo.Add(r.no);
+        var otomatis = new List<RakItem>();
+        foreach (var r in rak) if (r.no == 0) otomatis.Add(r);
+        otomatis.Sort((p, q) =>
         {
-            int ya = Mathf.RoundToInt(p.center.y / 2f), yb = Mathf.RoundToInt(q.center.y / 2f);
+            int ya = Mathf.RoundToInt(p.b.center.y / 2f), yb = Mathf.RoundToInt(q.b.center.y / 2f);
             if (ya != yb) return yb.CompareTo(ya);
-            return p.center.x.CompareTo(q.center.x);
+            return p.b.center.x.CompareTo(q.b.center.x);
         });
-        for (int i = 0; i < rak.Count; i++)
-            AddLabel("R" + (i + 1), rak[i].center, 11f, false, new Color(1f, 1f, 1f, 0.95f));
-
-        // nama zona di tepi atas tiap zona
-        foreach (var z in LightZone.All)
+        int nomor = 1;
+        foreach (var r in otomatis)
         {
-            Vector2 c = z.transform.position;
-            AddLabel(ZoneLabel(z.zoneName), new Vector2(c.x, c.y + z.size.y * 0.5f - 0.9f), 13f, true, teksTerang);
+            while (dipakaiNo.Contains(nomor)) nomor++;
+            r.no = nomor;
+            dipakaiNo.Add(nomor);
         }
 
-        // panel breaker (Level 3 punya dua)
+        // nama zona di tengah tiap zona (digambar dulu supaya nomor rak berada di atasnya)
+        foreach (var z in zl)
+            AddLabel(ZoneLabel(z.zoneName), z.transform.position, 13f, true, teksTerang);
+
+        foreach (var r in rak)
+            if (Di(floorR, r.b.center, 1.5f))
+                AddLabel("R" + r.no, r.b.center, 11f, false, new Color(1f, 1f, 1f, 0.95f));
+
+        // panel breaker (nomor global: Breaker 1 di toko, Breaker 2 di basement)
         var panels = new List<Transform>();
         foreach (var tr in FindObjectsByType<Transform>(FindObjectsSortMode.None))
             if (tr.name == "PanelBreaker") panels.Add(tr);
         panels.Sort((p, q) => q.position.y.CompareTo(p.position.y));
         for (int i = 0; i < panels.Count; i++)
-            AddLabel(panels.Count > 1 ? "BREAKER " + (i + 1) : "BREAKER", panels[i].position, 12f, true, oranye);
+            if (Di(floorR, panels[i].position, 1.5f))
+                AddLabel(panels.Count > 1 ? "BREAKER " + (i + 1) : "BREAKER", panels[i].position, 12f, true, oranye);
 
-        // keterangan: rak apa saja di tiap zona
-        var zonaUrut = new List<LightZone>(LightZone.All);
+        // keterangan: rak apa saja di tiap zona lantai ini
+        var zonaUrut = new List<LightZone>(zl);
         zonaUrut.Sort((p, q) =>
         {
             int ya = Mathf.RoundToInt(p.transform.position.y), yb = Mathf.RoundToInt(q.transform.position.y);
@@ -326,22 +509,26 @@ public class PauseMenu : MonoBehaviour
         foreach (var z in zonaUrut)
         {
             Vector2 c = z.transform.position;
-            var ids = new List<string>();
+            var ids = new List<int>();
             for (int i = 0; i < rak.Count; i++)
             {
                 if (dipakai[i]) continue;
-                Vector2 rc = rak[i].center;
+                Vector2 rc = rak[i].b.center;
                 if (Mathf.Abs(rc.x - c.x) <= z.size.x * 0.5f && Mathf.Abs(rc.y - c.y) <= z.size.y * 0.5f)
                 {
-                    ids.Add("R" + (i + 1));
+                    ids.Add(rak[i].no);
                     dipakai[i] = true;
                 }
             }
             if (ids.Count == 0) continue;
-            sb.Append("<color=#FF9F0A>").Append(ZoneLabel(z.zoneName)).Append("</color>  ")
-              .Append(string.Join(" ", ids)).Append("\n");
+            ids.Sort();
+            var teks = new List<string>();
+            foreach (int id in ids) teks.Add("R" + id);
+            sb.Append("<color=#FF9F0A>").Append(ZoneLabel(z.zoneName)).Append("</color>\n")
+              .Append(string.Join(" ", teks)).Append("\n\n");
         }
         if (legendaRak != null) legendaRak.text = sb.Length > 0 ? sb.ToString() : "-";
+        if (rakJudul != null) rakJudul.text = adaBasement ? "NOMOR RAK  " + (lantai == 1 ? "B1" : "L1") : "NOMOR RAK";
 
         // Marker task aktif: hanya Mode Ekonomi (GDD: Survival tidak menampilkan marker)
         bool ekonomi = GameSession.Mode != "Survival";
@@ -353,10 +540,11 @@ public class PauseMenu : MonoBehaviour
             {
                 if (t.stageTargets == null || t.stage < 0 || t.stage >= t.stageTargets.Length) continue;
                 var target = t.stageTargets[t.stage];
-                if (target != null) AddMarker(target.position);
+                if (target != null && Di(floorR, target.position, 1.5f)) AddMarker(target.position);
             }
         }
         if (playerDot != null) playerDot.SetAsLastSibling();
+        UpdateTombolLantai();
     }
 
     static string ZoneLabel(string zoneName)
@@ -476,7 +664,7 @@ public class PauseMenu : MonoBehaviour
         // bingkai peta (dibuat dulu supaya berada di belakang peta)
         MakeImage(root.transform, "Bingkai", garis, new Vector2(0f, 30f), new Vector2(MapW + 8f, MapH + 8f));
 
-        // mini map
+        // mini map (tepat di tengah)
         var mapGo = new GameObject("MiniMap", typeof(RectTransform), typeof(RawImage));
         mapGo.transform.SetParent(root.transform, false);
         mapRect = (RectTransform)mapGo.transform;
@@ -492,9 +680,13 @@ public class PauseMenu : MonoBehaviour
         dot.sprite = MakeCircle();
         playerDot = (RectTransform)dot.transform;
 
+        // tombol lantai di pojok kanan atas peta: L1 (toko) dan B1 (basement)
+        MakeTombolLantai("L1", new Vector2(246f, 188f), delegate { PilihLantai(0); }, out tombolL1, out olL1, out teksL1);
+        MakeTombolLantai("B1", new Vector2(292f, 188f), delegate { PilihLantai(1); }, out tombolB1, out olB1, out teksB1);
+
         BuildLegend();
 
-        // tombol
+        // tombol (satu baris, simetris di tengah)
         MakeButton(root.transform, "LANJUTKAN  (Esc)", new Vector2(-366f, -200f), Resume, true);
         MakeButton(root.transform, "PENGATURAN", new Vector2(-122f, -200f), BukaPengaturan, false);
         MakeButton(root.transform, "KONTROL", new Vector2(122f, -200f), delegate { controlsPanel.SetActive(true); }, false);
@@ -503,7 +695,29 @@ public class PauseMenu : MonoBehaviour
                  new Vector2(700f, 24f), TextAlignmentOptions.Center, teksRedup);
 
         BuildControls();
+        BuildSettings();
         root.SetActive(false);
+    }
+
+    // Tombol kecil pemilih lantai
+    void MakeTombolLantai(string label, Vector2 pos, UnityEngine.Events.UnityAction onClick,
+                          out Image img, out Outline ol, out TextMeshProUGUI txt)
+    {
+        img = MakeImage(root.transform, "Lantai_" + label, panelGelap, pos, new Vector2(42f, 28f));
+        img.raycastTarget = true;
+        ol = img.gameObject.AddComponent<Outline>();
+        ol.effectDistance = new Vector2(2f, -2f);
+        var b = img.gameObject.AddComponent<Button>();
+        b.targetGraphic = img;
+        var cb = b.colors;
+        cb.normalColor = Color.white;
+        cb.highlightedColor = new Color(1f, 1f, 1f, 1f);
+        cb.selectedColor = Color.white;
+        cb.pressedColor = new Color(0.75f, 0.75f, 0.75f, 1f);
+        b.colors = cb;
+        b.onClick.AddListener(onClick);
+        txt = MakeText(img.transform, "Label", label, 17f, Vector2.zero, new Vector2(42f, 28f),
+                       TextAlignmentOptions.Center, teksRedup, FontStyles.Bold);
     }
 
     // Kotak kecil berisi judul dan nilai (jam, fase, mode, level, skor)
@@ -517,13 +731,17 @@ public class PauseMenu : MonoBehaviour
                         TextAlignmentOptions.Center, teksTerang, FontStyles.Bold);
     }
 
-    // Panel keterangan di kanan peta
+    // Dua panel di kiri dan kanan peta, supaya susunannya seimbang
     void BuildLegend()
     {
-        float cx = 484f, cy = 30f;
-        MakeImage(root.transform, "LegendaBingkai", garis, new Vector2(cx, cy), new Vector2(288f, MapH + 8f));
-        MakeImage(root.transform, "LegendaIsi", panelGelap, new Vector2(cx, cy), new Vector2(284f, MapH + 4f));
-        MakeText(root.transform, "LegendaJudul", "KETERANGAN", 16f, new Vector2(cx, cy + 160f), new Vector2(260f, 24f),
+        const float cy = 30f, lebar = 250f;
+        float xKiri = -(MapW * 0.5f + 12f + lebar * 0.5f);
+        float xKanan = -xKiri;
+
+        // ---------- KIRI: keterangan warna ----------
+        MakeImage(root.transform, "KeteranganBingkai", garis, new Vector2(xKiri, cy), new Vector2(lebar + 4f, MapH + 8f));
+        MakeImage(root.transform, "KeteranganIsi", panelGelap, new Vector2(xKiri, cy), new Vector2(lebar, MapH + 4f));
+        MakeText(root.transform, "KeteranganJudul", "KETERANGAN", 16f, new Vector2(xKiri, cy + 156f), new Vector2(lebar - 20f, 24f),
                  TextAlignmentOptions.Center, oranye, FontStyles.Bold);
 
         string[] nama = { "Rak", "Chiller", "Kasir / meja", "Dinding" };
@@ -534,26 +752,32 @@ public class PauseMenu : MonoBehaviour
         };
         for (int i = 0; i < nama.Length; i++)
         {
-            float y = cy + 126f - 22f * i;
-            Swatch(root.transform, new Vector2(cx - 112f, y), warna[i]);
-            MakeText(root.transform, "Legenda_" + nama[i], nama[i], 15f, new Vector2(cx + 4f, y), new Vector2(200f, 22f),
+            float y = cy + 112f - 34f * i;
+            Swatch(root.transform, new Vector2(xKiri - 80f, y), warna[i]);
+            MakeText(root.transform, "Keterangan_" + nama[i], nama[i], 16f, new Vector2(xKiri + 20f, y), new Vector2(150f, 24f),
                      TextAlignmentOptions.Left, teksTerang);
         }
 
-        var kamu = Swatch(root.transform, new Vector2(cx - 112f, cy + 38f), new Color(1f, 0.9f, 0.1f, 1f));
+        var kamu = Swatch(root.transform, new Vector2(xKiri - 80f, cy - 24f), new Color(1f, 0.9f, 0.1f, 1f));
         kamu.sprite = MakeCircle();
-        MakeText(root.transform, "Legenda_Kamu", "Kamu", 15f, new Vector2(cx + 4f, cy + 38f), new Vector2(200f, 22f),
+        MakeText(root.transform, "Keterangan_Kamu", "Kamu", 16f, new Vector2(xKiri + 20f, cy - 24f), new Vector2(150f, 24f),
                  TextAlignmentOptions.Left, teksTerang);
 
-        var tugas = Swatch(root.transform, new Vector2(cx - 112f, cy + 16f), oranye);
+        var tugas = Swatch(root.transform, new Vector2(xKiri - 80f, cy - 58f), oranye);
         tugas.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
         tugasSwatch = tugas.gameObject;
-        tugasTeks = MakeText(root.transform, "Legenda_Tugas", "Tugas", 15f, new Vector2(cx + 4f, cy + 16f), new Vector2(200f, 22f),
+        tugasTeks = MakeText(root.transform, "Keterangan_Tugas", "Tugas", 16f, new Vector2(xKiri + 20f, cy - 58f), new Vector2(150f, 24f),
                              TextAlignmentOptions.Left, teksTerang).gameObject;
 
-        MakeText(root.transform, "RakJudul", "NOMOR RAK", 14f, new Vector2(cx, cy - 14f), new Vector2(260f, 22f),
-                 TextAlignmentOptions.Center, oranye, FontStyles.Bold);
-        legendaRak = MakeText(root.transform, "RakDaftar", "-", 14f, new Vector2(cx, cy - 100f), new Vector2(256f, 140f),
+        MakeText(root.transform, "KeteranganCatatan", "Zona gelap = lampu mati", 13f, new Vector2(xKiri, cy - 150f), new Vector2(lebar - 20f, 22f),
+                 TextAlignmentOptions.Center, teksRedup);
+
+        // ---------- KANAN: nomor rak per zona ----------
+        MakeImage(root.transform, "RakBingkai", garis, new Vector2(xKanan, cy), new Vector2(lebar + 4f, MapH + 8f));
+        MakeImage(root.transform, "RakIsi", panelGelap, new Vector2(xKanan, cy), new Vector2(lebar, MapH + 4f));
+        rakJudul = MakeText(root.transform, "RakJudul", "NOMOR RAK", 16f, new Vector2(xKanan, cy + 156f), new Vector2(lebar - 20f, 24f),
+                            TextAlignmentOptions.Center, oranye, FontStyles.Bold);
+        legendaRak = MakeText(root.transform, "RakDaftar", "-", 14f, new Vector2(xKanan, cy - 12f), new Vector2(lebar - 28f, 300f),
                               TextAlignmentOptions.TopLeft, teksTerang);
     }
 
@@ -595,9 +819,123 @@ public class PauseMenu : MonoBehaviour
         MakeButton(controlsPanel.transform, "TUTUP", new Vector2(0f, -185f), delegate { controlsPanel.SetActive(false); }, true);
     }
 
+    // Panel volume (Utama, Efek, Musik)
+    void BuildSettings()
+    {
+        settingsPanel = new GameObject("PanelPengaturan", typeof(RectTransform), typeof(Image));
+        settingsPanel.transform.SetParent(root.transform, false);
+        var srt = (RectTransform)settingsPanel.transform;
+        srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0.5f);
+        srt.pivot = new Vector2(0.5f, 0.5f);
+        srt.sizeDelta = new Vector2(640f, 420f);
+        srt.anchoredPosition = new Vector2(0f, 10f);
+        settingsPanel.GetComponent<Image>().color = panelGelap;
+        var ol = settingsPanel.AddComponent<Outline>();
+        ol.effectColor = oranye;
+        ol.effectDistance = new Vector2(2f, -2f);
+
+        var p = settingsPanel.transform;
+        MakeText(p, "T", "PENGATURAN  //  SETTINGS", 26f, new Vector2(0f, 175f), new Vector2(580f, 40f),
+                 TextAlignmentOptions.Center, oranye, FontStyles.Bold);
+        MakeImage(p, "Garis", garis, new Vector2(0f, 140f), new Vector2(580f, 2f));
+        MakeText(p, "Header", "[ AUDIO CONFIG ]", 16f, new Vector2(-115f, 112f), new Vector2(360f, 22f),
+                 TextAlignmentOptions.Left, teksRedup);
+
+        // tiga baris slider: label di kiri, slider di tengah, persen di kanan
+        MakeText(p, "LabelUtama", "VOLUME UTAMA", 18f, new Vector2(-195f, 72f), new Vector2(200f, 28f),
+                 TextAlignmentOptions.Left, teksTerang);
+        persenUtama = MakeText(p, "PersenUtama", "80%", 18f, new Vector2(245f, 72f), new Vector2(90f, 28f),
+                               TextAlignmentOptions.Right, teksTerang, FontStyles.Bold);
+        sliderUtama = MakeSlider(p, new Vector2(20f, 72f), 300f, 0.8f, delegate (float v)
+        {
+            AturVol("VolumeUtama", "Vol_Utama", v);
+            persenUtama.text = Persen(v);
+        });
+
+        MakeText(p, "LabelEfek", "EFEK SUARA", 18f, new Vector2(-195f, 16f), new Vector2(200f, 28f),
+                 TextAlignmentOptions.Left, teksTerang);
+        persenEfek = MakeText(p, "PersenEfek", "90%", 18f, new Vector2(245f, 16f), new Vector2(90f, 28f),
+                              TextAlignmentOptions.Right, teksTerang, FontStyles.Bold);
+        sliderEfek = MakeSlider(p, new Vector2(20f, 16f), 300f, 0.9f, delegate (float v)
+        {
+            AturVol("VolumeEfek", "Vol_Efek", v);
+            persenEfek.text = Persen(v);
+            MainkanContoh();
+        });
+
+        MakeText(p, "LabelMusik", "MUSIK", 18f, new Vector2(-195f, -40f), new Vector2(200f, 28f),
+                 TextAlignmentOptions.Left, teksTerang);
+        persenMusik = MakeText(p, "PersenMusik", "50%", 18f, new Vector2(245f, -40f), new Vector2(90f, 28f),
+                               TextAlignmentOptions.Right, teksTerang, FontStyles.Bold);
+        sliderMusik = MakeSlider(p, new Vector2(20f, -40f), 300f, 0.5f, delegate (float v)
+        {
+            AturVol("VolumeMusik", "Vol_Musik", v);
+            persenMusik.text = Persen(v);
+        });
+
+        MakeImage(p, "Garis2", garis, new Vector2(0f, -90f), new Vector2(580f, 2f));
+        MakeButton(p, "BATAL", new Vector2(-130f, -140f), BatalPengaturan, false);
+        MakeButton(p, "SIMPAN", new Vector2(130f, -140f), SimpanPengaturan, true);
+    }
+
+    static Slider MakeSlider(Transform parent, Vector2 pos, float lebar, float nilaiAwal, UnityEngine.Events.UnityAction<float> onChange)
+    {
+        var go = new GameObject("Slider", typeof(RectTransform), typeof(Slider));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(lebar, 22f);
+
+        // latar batang
+        var bg = MakeImage(go.transform, "Background", new Color(0.12f, 0.14f, 0.18f, 1f), Vector2.zero, Vector2.zero);
+        bg.raycastTarget = true;
+        var brt = (RectTransform)bg.transform;
+        brt.anchorMin = new Vector2(0f, 0.25f); brt.anchorMax = new Vector2(1f, 0.75f);
+        brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
+
+        // area isi
+        var fa = new GameObject("Fill Area", typeof(RectTransform));
+        fa.transform.SetParent(go.transform, false);
+        var fart = (RectTransform)fa.transform;
+        fart.anchorMin = new Vector2(0f, 0.25f); fart.anchorMax = new Vector2(1f, 0.75f);
+        fart.offsetMin = Vector2.zero; fart.offsetMax = Vector2.zero;
+
+        var fill = MakeImage(fa.transform, "Fill", oranye, Vector2.zero, Vector2.zero);
+        var frt = (RectTransform)fill.transform;
+        frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one;
+        frt.offsetMin = Vector2.zero; frt.offsetMax = Vector2.zero;
+
+        // area pegangan
+        var ha = new GameObject("Handle Slide Area", typeof(RectTransform));
+        ha.transform.SetParent(go.transform, false);
+        var hart = (RectTransform)ha.transform;
+        hart.anchorMin = Vector2.zero; hart.anchorMax = Vector2.one;
+        hart.offsetMin = new Vector2(7f, 0f); hart.offsetMax = new Vector2(-7f, 0f);
+
+        var handle = MakeImage(ha.transform, "Handle", teksTerang, Vector2.zero, new Vector2(14f, 0f));
+        handle.raycastTarget = true;
+        var hrt = (RectTransform)handle.transform;
+        hrt.anchorMin = new Vector2(0f, 0f); hrt.anchorMax = new Vector2(0f, 1f);
+        hrt.sizeDelta = new Vector2(14f, 0f);
+
+        var s = go.GetComponent<Slider>();
+        s.fillRect = frt;
+        s.handleRect = hrt;
+        s.targetGraphic = handle;
+        s.direction = Slider.Direction.LeftToRight;
+        s.minValue = 0f;
+        s.maxValue = 1f;
+        s.wholeNumbers = false;
+        s.SetValueWithoutNotify(nilaiAwal);
+        s.onValueChanged.AddListener(onChange);
+        return s;
+    }
+
     static Image Swatch(Transform parent, Vector2 pos, Color c)
     {
-        var im = MakeImage(parent, "Swatch", c, pos, new Vector2(14f, 14f));
+        var im = MakeImage(parent, "Swatch", c, pos, new Vector2(16f, 16f));
         var ol = im.gameObject.AddComponent<Outline>();
         ol.effectColor = new Color(0.45f, 0.47f, 0.55f, 1f);
         ol.effectDistance = new Vector2(1f, -1f);
@@ -640,7 +978,7 @@ public class PauseMenu : MonoBehaviour
         return t;
     }
 
-    static void MakeButton(Transform parent, string label, Vector2 pos, UnityEngine.Events.UnityAction onClick, bool utama)
+    static TextMeshProUGUI MakeButton(Transform parent, string label, Vector2 pos, UnityEngine.Events.UnityAction onClick, bool utama)
     {
         Color dasar = utama ? oranyeGelap : new Color(0.10f, 0.12f, 0.15f, 1f);
         Color tepi = utama ? oranye : garis;
@@ -662,8 +1000,8 @@ public class PauseMenu : MonoBehaviour
         b.colors = cb;
         b.onClick.AddListener(onClick);
 
-        MakeText(img.transform, "Label", label, 19f, Vector2.zero, new Vector2(224f, 40f),
-                 TextAlignmentOptions.Center, tulisan, FontStyles.Bold);
+        return MakeText(img.transform, "Label", label, 19f, Vector2.zero, new Vector2(224f, 40f),
+                        TextAlignmentOptions.Center, tulisan, FontStyles.Bold);
     }
 
     static Sprite MakeCircle()

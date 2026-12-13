@@ -8,6 +8,16 @@ using UnityEngine.SceneManagement;
 // Entity: FSM Dormant - Presence - Stalk - Hunt - Retreat (GDD Mechanic 4), pathfinding lewat TileNav.
 // Dibuat otomatis tiap kali scene level dimuat (punya ShiftClock dan LightZone).
 // Sprite animasi: Resources/Entity/{Presence,Stalk,Hunt,Retreat}_0,_1,_2,_3
+//
+// - Level 3: dua lantai (toko dan basement). Entity hanya berpindah dalam lantainya. Kalau pemain naik/turun
+//   tangga dan lantainya beda lebih dari "Jeda Beda Lantai", entity kehilangan jejak (Hunt -> Retreat, lainnya -> Dormant)
+//   lalu muncul lagi di lantai pemain.
+// - Level 3: entity aktif sejak awal malam (setelah "Jeda Awal Level 3").
+// - Suara:
+//     muncul  -> sfx_entity_muncul
+//     Stalk   -> sfx_entity_muncul
+//     Hunt    -> sfx_entity_stalk
+//     kontak  -> jumpscare (JumpscareOverlay: gambar + sfx_jumpscare)
 public class EntityAI : MonoBehaviour
 {
     public enum State { Dormant, Presence, Stalk, Hunt, Retreat }
@@ -24,6 +34,8 @@ public class EntityAI : MonoBehaviour
     [SerializeField] State debugState;
     [SerializeField] float debugStateTime;
     [SerializeField] float debugPresenceMeter;
+    [SerializeField] int debugLantaiEntity;
+    [SerializeField] int debugLantaiPemain;
 
     [Header("Animasi (frame per detik)")]
     public float presenceFps = 4f;
@@ -52,9 +64,21 @@ public class EntityAI : MonoBehaviour
     public float beamRetreatTime = 1.2f;
     public float huntBeamRetreatTime = 2.5f;
 
+    [Header("Level 3 (dua lantai)")]
+    public float jedaAwalLevel3 = 15f;      // detik sebelum entity pertama muncul di Level 3
+    public float jedaBedaLantai = 3f;       // detik sebelum entity kehilangan jejak setelah pemain pindah lantai
+
     [Header("Kehadiran (R07)")]
     public float presenceDecay = 1.5f;      // meter turun per detik
     public float presenceMinRing = 3f;      // jarak berkeliaran saat meter 100
+
+    [Header("Suara")]
+    public bool suaraAktif = true;
+    public bool teksSuara = true;           // takarir singkat saat Stalk dan Hunt (aksesibilitas)
+    public float jarakSuaraMax = 16f;       // makin jauh dari pemain, makin pelan (minimum 30%)
+    public float cooldownMuncul = 25f;      // sfx_entity_muncul saat entity baru muncul
+    public float cooldownStalk = 20f;       // sfx_entity_muncul saat masuk Stalk
+    public float cooldownStinger = 12f;     // sfx_entity_stalk saat masuk Hunt
 
     [Header("Aset Sprite (opsional: kosong = pakai Resources/Entity)")]
     public Sprite presenceSprite;
@@ -87,14 +111,57 @@ public class EntityAI : MonoBehaviour
 
     float stateTime, beamTime, waypointTimer, stuck, dormantDelay = 1f;
     float retreatLeft, stunTimer, checkTimer, repathTimer;
+    float bedaLantai, cdMuncul, cdStalk, cdStinger;
     bool pendingRetreat, sawHide, prevHidden;
     Vector2 waypoint, retreatTarget, lastTarget;
     List<Vector2> path;
     int pathIndex;
     readonly Dictionary<LightZone, LightZone.State> zoneState = new Dictionary<LightZone, LightZone.State>();
 
-    static int Level { get { return GameSession.Level; } }
+    // Level diambil dari nama scene (Level3_Survival -> 3), supaya tetap benar walau scene dimainkan langsung dari editor
+    static int levelAktif = 1;
+    static int Level { get { return levelAktif; } }
     float Mul { get { return GameSession.Mode == "Survival" ? survivalSpeedMul : 1f; } }
+
+    static int HitungLevel()
+    {
+        string n = SceneManager.GetActiveScene().name;
+        if (n.Length > 5 && n.StartsWith("Level") && char.IsDigit(n[5])) return n[5] - '0';
+        return GameSession.Level;
+    }
+
+    // ================= Lantai (toko / basement) =================
+
+    static readonly List<Rect> areaBasement = new List<Rect>();
+
+    static bool ZonaBasement(LightZone z)
+    {
+        string a = (z.zoneName ?? "").ToLower();
+        string b = z.name.ToLower();
+        return a.Contains("bawah") || a.Contains("basement") || b.Contains("bawah") || b.Contains("basement");
+    }
+
+    static void BangunLantai()
+    {
+        areaBasement.Clear();
+        foreach (var z in LightZone.All)
+        {
+            if (!ZonaBasement(z)) continue;
+            Vector2 c = z.transform.position;
+            areaBasement.Add(new Rect(c.x - z.size.x * 0.5f - 1.5f, c.y - z.size.y * 0.5f - 1.5f,
+                                      z.size.x + 3f, z.size.y + 3f));
+        }
+    }
+
+    // 0 = lantai toko (dan semua level tanpa basement), 1 = basement
+    static int Lantai(Vector2 p)
+    {
+        for (int i = 0; i < areaBasement.Count; i++)
+            if (areaBasement[i].Contains(p)) return 1;
+        return 0;
+    }
+
+    static int LantaiZona(LightZone z) { return ZonaBasement(z) ? 1 : 0; }
 
     // ================= Pembuatan otomatis =================
 
@@ -123,8 +190,10 @@ public class EntityAI : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        levelAktif = HitungLevel();
         Current = State.Dormant;
         PresenceMeter = 0f;
+        dormantDelay = Level >= 3 ? jedaAwalLevel3 : 1f;
         BuildVisual();
     }
 
@@ -138,6 +207,7 @@ public class EntityAI : MonoBehaviour
         var p = GameObject.FindGameObjectWithTag("Player");
         if (p != null) { player = p.transform; pc = p.GetComponent<PlayerController>(); }
         cam = Camera.main;
+        BangunLantai();
     }
 
     // ================= Update utama =================
@@ -160,6 +230,9 @@ public class EntityAI : MonoBehaviour
         debugStateTime = stateTime;
         movedNow = false;
 
+        float dt0 = Time.deltaTime;
+        cdMuncul -= dt0; cdStalk -= dt0; cdStinger -= dt0;
+
         PresenceMeter = Mathf.Max(0f, PresenceMeter - presenceDecay * Time.deltaTime);
         debugPresenceMeter = PresenceMeter;
 
@@ -168,6 +241,9 @@ public class EntityAI : MonoBehaviour
 
         float dt = Time.deltaTime;
         stateTime += dt;
+
+        debugLantaiEntity = Lantai(transform.position);
+        debugLantaiPemain = Lantai(player.position);
 
         TrackZones();
         TrackHide();
@@ -179,6 +255,22 @@ public class EntityAI : MonoBehaviour
             Visual();
             return;
         }
+
+        // Pemain di lantai lain: entity diam dulu, lalu kehilangan jejak
+        if (Current != State.Dormant && Current != State.Retreat &&
+            Lantai(transform.position) != Lantai(player.position))
+        {
+            bedaLantai += dt;
+            if (bedaLantai >= jedaBedaLantai)
+            {
+                bedaLantai = 0f;
+                if (Current == State.Hunt) EnterRetreat();
+                else GoDormant(Random.Range(2f, 4f));
+            }
+            Visual();
+            return;
+        }
+        bedaLantai = 0f;
 
         State cap = MaxAllowed();
         switch (Current)
@@ -228,6 +320,7 @@ public class EntityAI : MonoBehaviour
         transform.position = p;
         alpha = 0f; eyesA = 0f;
         Enter(State.Presence);
+        MainkanMuncul();
     }
 
     // ================= State: Presence =================
@@ -338,6 +431,7 @@ public class EntityAI : MonoBehaviour
 
     void Enter(State s)
     {
+        State sebelum = Current;
         Current = s;
         stateTime = 0f;
         beamTime = 0f;
@@ -345,6 +439,9 @@ public class EntityAI : MonoBehaviour
         checkTimer = 0f;
         stuck = 0f;
         path = null;
+
+        if (s == State.Stalk && sebelum != State.Stalk) MainkanStalk();
+        if (s == State.Hunt && sebelum != State.Hunt) MainkanHunt();
     }
 
     void GoDormant(float delay)
@@ -360,13 +457,38 @@ public class EntityAI : MonoBehaviour
         retreatTarget = PickFarPoint();
     }
 
-    void Contact()
+     void Contact()
+    {
+        bool mematikan = PlayerVitals.Health - contactDamage <= 0f;
+        bool tampil = suaraAktif && JumpscareOverlay.Mainkan();   // jumpscare dulu
+
+        if (mematikan && tampil)
+        {
+            // Serangan terakhir: tahan kematian sampai jumpscare selesai, baru layar hasil muncul
+            stunTimer = JumpscareOverlay.Durasi + 1f;
+            if (pc != null) pc.InputLocked = true;
+            StartCoroutine(KontakMematikan());
+            return;
+        }
+
+        TerapkanKontak();
+        if (pc != null) StartCoroutine(StunPlayer());
+        EnterRetreat();
+    }
+
+    IEnumerator KontakMematikan()
+    {
+        yield return new WaitForSecondsRealtime(JumpscareOverlay.Durasi);
+        stunTimer = 0f;
+        TerapkanKontak();      // HP jadi 0 -> layar hasil muncul
+        EnterRetreat();
+    }
+
+    void TerapkanKontak()
     {
         PlayerVitals.Health = Mathf.Max(0f, PlayerVitals.Health - contactDamage);
         DamageFlash.Show();
         NightHUD.Say("Ada yang menyentuhmu!  HP -" + contactDamage, 3f);
-        if (pc != null) StartCoroutine(StunPlayer());
-        EnterRetreat();
     }
 
     void PullOut()
@@ -381,6 +503,55 @@ public class EntityAI : MonoBehaviour
         pc.InputLocked = true;
         yield return new WaitForSeconds(playerStun);
         if (!PlayerHide.IsHidden) pc.InputLocked = false;
+    }
+
+    // ================= Suara =================
+
+    void Suara(string nama, float vol)
+    {
+        if (!suaraAktif) return;
+        AudioManager.Efek(nama, Mathf.Clamp01(vol));
+    }
+
+    // 1 saat dekat, turun sampai 0.3 di jarak jarakSuaraMax
+    float VolJarak()
+    {
+        if (player == null) return 1f;
+        float d = Vector2.Distance(transform.position, player.position);
+        return Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(d / Mathf.Max(1f, jarakSuaraMax)));
+    }
+
+    // Entity baru muncul
+    void MainkanMuncul()
+    {
+        if (cdMuncul > 0f) return;
+        cdMuncul = cooldownMuncul;
+        Suara("sfx_entity_muncul", 0.8f * VolJarak());
+    }
+
+    // Stalk memakai suara yang sama dengan muncul
+    void MainkanStalk()
+    {
+        if (cdStalk > 0f) return;
+        cdStalk = cooldownStalk;
+        Suara("sfx_entity_muncul", VolJarak());
+        if (teksSuara) NightHUD.Say("[ langkah pelan di dekatmu ]", 2.5f);
+    }
+
+    // Hunt: entity langsung menyerang, memakai sfx_entity_stalk
+    void MainkanHunt()
+    {
+        if (cdStinger > 0f) return;
+        cdStinger = cooldownStinger;
+        Suara("sfx_entity_stalk", 1f);
+        if (teksSuara) NightHUD.Say("[ sesuatu berlari ke arahmu! ]", 2.5f);
+    }
+
+    // Kontak = serangan kena pemain: jumpscare (gambar 0,8 detik + suara sfx_jumpscare)
+    void MainkanKontak()
+    {
+        if (!suaraAktif) return;
+        JumpscareOverlay.Mainkan();
     }
 
     // ================= Deteksi kejadian =================
@@ -435,12 +606,15 @@ public class EntityAI : MonoBehaviour
         return false;
     }
 
-    static LightZone RandomDarkZone()
+    // lantai: 0 toko, 1 basement, -1 semua lantai
+    static LightZone RandomDarkZone(int lantai)
     {
         var list = new List<LightZone>();
-        foreach (var z in LightZone.All) if (z.Current != LightZone.State.On) list.Add(z);
+        foreach (var z in LightZone.All)
+            if (z.Current != LightZone.State.On && (lantai < 0 || LantaiZona(z) == lantai)) list.Add(z);
         if (list.Count == 0 && Level >= 3)
-            foreach (var z in LightZone.All) list.Add(z);
+            foreach (var z in LightZone.All)
+                if (lantai < 0 || LantaiZona(z) == lantai) list.Add(z);
         return list.Count == 0 ? null : list[Random.Range(0, list.Count)];
     }
 
@@ -493,10 +667,11 @@ public class EntityAI : MonoBehaviour
 
     // ================= Titik tujuan =================
 
+    // Muncul di lantai tempat pemain berada
     bool PickSpawn(out Vector2 p)
     {
         p = Vector2.zero;
-        var zone = RandomDarkZone();
+        var zone = RandomDarkZone(Lantai(player.position));
         if (zone == null) return false;
         for (int i = 0; i < 25; i++)
         {
@@ -509,12 +684,12 @@ public class EntityAI : MonoBehaviour
         return false;
     }
 
-    // Berkeliaran di zona gelap, condong ke jarak "ring" dari pemain.
+    // Berkeliaran di zona gelap lantainya, condong ke jarak "ring" dari pemain.
     // R07: makin tinggi kehadiran, ring makin kecil (entity makin dekat).
     Vector2 PickWaypoint()
     {
         var zone = DarkZoneContaining(transform.position);
-        if (zone == null) zone = RandomDarkZone();
+        if (zone == null) zone = RandomDarkZone(Lantai(transform.position));
         if (zone == null) return transform.position;
 
         Vector2 best = transform.position;
@@ -530,15 +705,18 @@ public class EntityAI : MonoBehaviour
         return best;
     }
 
+    // Mundur ke titik terjauh dari pemain, tetap di lantai entity
     Vector2 PickFarPoint()
     {
         Vector2 best = transform.position;
         float bestDist = -1f;
+        int lantaiSaya = Lantai(transform.position);
         for (int i = 0; i < 14; i++)
         {
             if (LightZone.All.Count == 0) break;
             LightZone z = LightZone.All[Random.Range(0, LightZone.All.Count)];
             if (z == null) break;
+            if (LantaiZona(z) != lantaiSaya) continue;
             Vector2 p = RandomIn(z);
             if (!IsFree(p)) continue;
             float d = Vector2.Distance(p, player.position);
@@ -796,6 +974,7 @@ public class EntityAI : MonoBehaviour
     [ContextMenu("Tes: Hunt")]     void TesHunt()     { ForceState(State.Hunt, Cap.Hunt); }
     [ContextMenu("Tes: Retreat")]  void TesRetreat()  { ForceState(State.Retreat, Cap.Hunt); }
     [ContextMenu("Tes: Kehadiran +25")] void TesPresenceBump() { AddPresence(25f); }
+    [ContextMenu("Tes: Jumpscare")]     void TesJumpscare()    { JumpscareOverlay.Mainkan(); }
 
     void OnDrawGizmosSelected()
     {

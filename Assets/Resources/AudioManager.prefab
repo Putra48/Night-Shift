@@ -58,6 +58,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: d242bcd3b3be52844a369d679fca4357, type: 3}
   - {fileID: 8300000, guid: efe5730240b3ad94eb49fa69f5f26eab, type: 3}
   - {fileID: 8300000, guid: 07137786a068e6643a4724ccab362ff3, type: 3}
+  - {fileID: 8300000, guid: 3377ab427110a364bb61954ecdd2049b, type: 3}
   musikNormalL12: bgm_L1_L2_Normal
   musikNormal: bgm_level3_jam10
   musikSuspicious: bgm_Suspicious

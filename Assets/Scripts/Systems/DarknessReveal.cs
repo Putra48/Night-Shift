@@ -2,10 +2,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Pasang di Player. Membuat "lubang" di overlay gelap:
-// lingkaran kecil di sekitar karakter + kerucut senter (kerucut 90 derajat, radius 4 tile).
+// - kerucut senter (kerucut 90 derajat, radius 4 tile), hanya saat senter menyala
+// - lingkaran kecil di sekitar karakter (opsional): isi Ambient Radius = 0 untuk mematikannya,
+//   supaya di zona gelap hanya sorot senter yang terlihat.
 public class DarknessReveal : MonoBehaviour
 {
-    public float ambientRadius = 1.6f;
+    [Tooltip("0 = tanpa lingkaran di sekitar pemain (hanya sorot senter). Isi 0.5 sampai 1.6 kalau mau ada cahaya kecil.")]
+    public float ambientRadius = 0f;
     public float coneRadius = 4f;
     public float coneAngle = 90f;
     public Vector2 originOffset = new Vector2(0f, 0.6f);
@@ -17,13 +20,17 @@ public class DarknessReveal : MonoBehaviour
     {
         cam = Camera.main;
 
-        var a = new GameObject("RevealLingkaran");
-        a.transform.SetParent(transform, false);
-        a.transform.localPosition = originOffset;
-        var am = a.AddComponent<SpriteMask>();
-        am.sprite = MakeCircle(ambientRadius, 128);
-        am.alphaCutoff = 0.2f;
-        ambient = a.transform;
+        // lingkaran hanya dibuat kalau radiusnya lebih dari 0 (0 membuat sprite rusak)
+        if (ambientRadius > 0.01f)
+        {
+            var a = new GameObject("RevealLingkaran");
+            a.transform.SetParent(transform, false);
+            a.transform.localPosition = originOffset;
+            var am = a.AddComponent<SpriteMask>();
+            am.sprite = MakeCircle(ambientRadius, 128);
+            am.alphaCutoff = 0.2f;
+            ambient = a.transform;
+        }
 
         var c = new GameObject("RevealKerucut");
         c.transform.SetParent(transform, false);
