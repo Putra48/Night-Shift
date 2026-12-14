@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // Satu zona lampu. Mati = tertutup overlay gelap (GDD: rgba 0,0,0 opacity 94%).
 // Atur posisi (pusat) dan Size lewat Inspector / kotak kuning di Scene. Jangan di-scale.
@@ -26,13 +27,16 @@ public class LightZone : MonoBehaviour
 
     [Header("Suara")]
     public bool suaraKedip = true;                       // suara saat lampu mulai berkedip
-    public string namaSuaraKedip = "sfx_lampu_kedip";
+    public string namaSuaraKedip = "sfx_lampu_kedip";    // boleh tertulis dengan .mp3, akan dibersihkan
     [Tooltip("Centang kalau klipnya pendek (satu 'tak'), supaya bunyi tiap lampu menggelap saat berkedip.")]
     public bool suaraTiapKedip = false;
-    public float jarakSuara = 30f;                       // makin besar, makin jauh masih terdengar
+    [Tooltip("Makin besar, makin jauh zona masih terdengar. Di luar jarak ini suara tetap pelan, tidak hilang.")]
+    public float jarakSuara = 40f;
+    [Tooltip("Tampilkan pesan di Console tiap suara kedip dipanggil (untuk mencari masalah). Matikan sebelum export.")]
+    public bool logSuara = true;
 
     [Header("Tes cepat (saat Play)")]
-    public bool testOff;   // centang = matikan, hapus centang = nyalakan
+    public bool testOff;   // centang = matikan, hapus centang = nyalakan (tanpa berkedip, jadi tanpa suara kedip)
 
     public State Current { get; private set; }
 
@@ -63,8 +67,11 @@ public class LightZone : MonoBehaviour
 
     void Start()
     {
-        // Level 3: Area Luar dan Bawah Tanah gelap sejak awal (tanpa memicu pesan "lampu mati")
-        if (mulaiGelap && GameSession.Level >= 3) Current = State.Off;
+        // Level 3: Area Luar dan Bawah Tanah gelap sejak awal (tanpa memicu pesan "lampu mati").
+        // Level dibaca juga dari nama scene, supaya tetap benar kalau Play langsung dari scene.
+        bool level3 = GameSession.Level >= 3 ||
+                      SceneManager.GetActiveScene().name.StartsWith("Level3");
+        if (mulaiGelap && level3) Current = State.Off;
     }
 
     void OnDestroy()
@@ -93,13 +100,33 @@ public class LightZone : MonoBehaviour
         overlay.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
     }
 
-    // Suara lampu kedip. Jeda 0.4 detik antar suara supaya tidak menumpuk.
+    // Suara lampu kedip: makin dekat dari kamera makin keras, tapi tidak pernah hilang total.
+    // Memakai AudioManager.Efek (cara yang sama dengan tes di AudioManager).
     void MainkanSuaraKedip()
     {
-        if (!suaraKedip || string.IsNullOrEmpty(namaSuaraKedip)) return;
-        if (Time.time - suaraTerakhir < 0.4f) return;
-        suaraTerakhir = Time.time;
-        AudioManager.EfekDi(namaSuaraKedip, transform.position, jarakSuara, 1f, 0.4f);
+        if (!suaraKedip) return;
+        if (Time.unscaledTime - suaraTerakhir < 0.4f) return;
+
+        string nama = string.IsNullOrEmpty(namaSuaraKedip) ? "sfx_lampu_kedip"
+                                                           : namaSuaraKedip.Replace(".mp3", "").Replace(".wav", "").Trim();
+        if (nama.Length == 0) nama = "sfx_lampu_kedip";
+
+        suaraTerakhir = Time.unscaledTime;
+
+        float v = 0.9f;
+        var cam = Camera.main;
+        float d = 0f;
+        if (cam != null)
+        {
+            d = Vector2.Distance(cam.transform.position, transform.position);
+            float k = Mathf.Clamp01(1f - d / Mathf.Max(1f, jarakSuara));
+            v = Mathf.Lerp(0.25f, 1f, k * k);   // minimal 25%, jadi selalu terdengar
+        }
+
+        if (logSuara)
+            Debug.Log("[LampuKedip] zona=" + zoneName + " klip=" + nama + " jarak=" + d.ToString("0.0") + " volume=" + v.ToString("0.00"));
+
+        AudioManager.Efek(nama, v);
     }
 
     // ---------- API ----------

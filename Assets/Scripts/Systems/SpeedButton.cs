@@ -2,11 +2,12 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Tombol percepat waktu di pojok kanan atas: 1x -> 2x -> 4x -> 8x -> 1x.
 // Memakai Time.timeScale, jadi SEMUA ikut cepat: pemain, customer, entity, stamina, baterai, jam, fenomena.
-// Dibuat otomatis di setiap scene yang punya ShiftClock (semua level dan mode).
+// Dibuat otomatis di setiap scene yang punya ShiftClock (semua level dan mode), termasuk saat pindah dari menu.
 public class SpeedButton : MonoBehaviour
 {
     static readonly float[] kecepatan = { 1f, 2f, 4f, 8f };
@@ -19,11 +20,24 @@ public class SpeedButton : MonoBehaviour
     static readonly Color Oranye = new Color(0.96f, 0.62f, 0.07f);
     static readonly Color Gelap = new Color(0.07f, 0.07f, 0.10f, 0.88f);
 
+    // Dijalankan sekali saat game mulai; setelah itu event sceneLoaded yang menangani tiap pindah scene
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Hook()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        Bootstrap();
+    }
+
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        Bootstrap();
+    }
+
     static void Bootstrap()
     {
         pilihan = 1f;   // setiap scene baru mulai dari 1x
-        if (ShiftClock.I == null) return;
+        if (FindFirstObjectByType<ShiftClock>() == null) return;
         if (FindFirstObjectByType<SpeedButton>() != null) return;
         new GameObject("SpeedButton").AddComponent<SpeedButton>();
     }
@@ -42,7 +56,7 @@ public class SpeedButton : MonoBehaviour
         canvasGo.transform.SetParent(transform, false);
         canvas = canvasGo.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 500;   // di bawah layar hasil (1000) dan jumpscare (1100)
+        canvas.sortingOrder = 500;   // di bawah layar hasil (1000) dan jumpscare (32000)
         var scaler = canvasGo.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);

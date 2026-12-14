@@ -9,28 +9,47 @@ using UnityEngine.SceneManagement;
 // Dibuat otomatis tiap kali scene level dimuat (punya ShiftClock dan LightZone).
 // Sprite animasi: Resources/Entity/{Presence,Stalk,Hunt,Retreat}_0,_1,_2,_3
 //
+// - Banyak entity: Level 1 = 1, Level 2 = 2, Level 3 = 3, semua aktif sejak awal (atur di "faseMulai" di bawah).
+//   Tiap entity punya state sendiri. Yang dipakai bersama: meter kehadiran, jeda suara, jeda kontak.
+// - Jumlah pemburu: diundi acak tiap "gelombang" Hunt (1, 2, atau 3 entity), peluangnya naik mengikuti fase
+//   (lihat UndiBatasHunt). Gelombang baru dimulai saat entity masuk Hunt dan tidak ada entity lain yang berburu.
 // - Level 3: dua lantai (toko dan basement). Entity hanya berpindah dalam lantainya. Kalau pemain naik/turun
 //   tangga dan lantainya beda lebih dari "Jeda Beda Lantai", entity kehilangan jejak (Hunt -> Retreat, lainnya -> Dormant)
 //   lalu muncul lagi di lantai pemain.
-// - Level 3: entity aktif sejak awal malam (setelah "Jeda Awal Level 3").
+// - Level 3: entity pertama aktif sejak awal malam (setelah "Jeda Awal Level 3").
 // - Suara:
 //     muncul  -> sfx_entity_muncul
 //     Stalk   -> sfx_entity_muncul
 //     Hunt    -> sfx_entity_stalk
 //     kontak  -> jumpscare (JumpscareOverlay: gambar + sfx_jumpscare)
+// - Tombol ` (backquote, di kiri angka 1) saat Play: tampilkan label state dan panel info entity.
 public class EntityAI : MonoBehaviour
 {
     public enum State { Dormant, Presence, Stalk, Hunt, Retreat }
     public enum Cap { Auto, Presence, Stalk, Hunt }
 
-    public static EntityAI Instance { get; private set; }
+    public static EntityAI Instance { get; private set; }          // entity pertama
+    public static readonly List<EntityAI> Semua = new List<EntityAI>();
     public State Current { get; private set; }
 
-    // R07: kehadiran entity 0-100, naik +25 saat fenomena nyata diperiksa
+    // R07: kehadiran entity 0-100, naik +25 saat fenomena nyata diperiksa (dipakai bersama semua entity)
     public static float PresenceMeter;
     public static void AddPresence(float v) { PresenceMeter = Mathf.Clamp(PresenceMeter + v, 0f, 100f); }
 
+    // ================= Jumlah dan jadwal entity (ubah di sini) =================
+
+    // Satu baris per level (Level 1, 2, 3). Isi baris = fase mulai aktif tiap entity.
+    // Fase: 0 NORMAL, 1 SUSPICIOUS, 2 DANGEROUS, 3 CRITICAL, 4 FINAL.
+    // Jumlah angka di satu baris = jumlah entity di level itu.
+    static readonly int[][] faseMulai =
+    {
+        new[] { 0 },            // Level 1: 1 entity
+        new[] { 0, 0 },         // Level 2: 2 entity sejak awal
+        new[] { 0, 0, 0 }       // Level 3: 3 entity sejak awal
+    };
+
     [Header("Info (hanya baca)")]
+    [SerializeField] int debugNomor;
     [SerializeField] State debugState;
     [SerializeField] float debugStateTime;
     [SerializeField] float debugPresenceMeter;
@@ -64,6 +83,11 @@ public class EntityAI : MonoBehaviour
     public float beamRetreatTime = 1.2f;
     public float huntBeamRetreatTime = 2.5f;
 
+    [Header("Banyak entity")]
+    public float jedaAntarEntity = 8f;      // entity ke-2 dan ke-3 muncul setidaknya sekian detik lebih lambat dari yang sebelumnya
+    public float jarakAntarEntity = 6f;     // jarak minimal saat muncul dari entity lain
+    public float jedaKontak = 2.5f;         // setelah satu entity menyentuh pemain, entity lain tidak bisa menyentuh selama ini
+
     [Header("Level 3 (dua lantai)")]
     public float jedaAwalLevel3 = 15f;      // detik sebelum entity pertama muncul di Level 3
     public float jedaBedaLantai = 3f;       // detik sebelum entity kehilangan jejak setelah pemain pindah lantai
@@ -94,7 +118,7 @@ public class EntityAI : MonoBehaviour
 
     [Header("Tes cepat (saat Play)")]
     public Cap debugCap = Cap.Auto;
-    public bool demoHotkeys = true;         // F6 Presence, F7 Stalk, F8 Hunt, F9 Retreat, Home = kembali Auto
+    public bool demoHotkeys = true;         // F6 Presence, F7 Stalk, F8 Hunt, F9 Retreat, Home = kembali Auto (hanya entity pertama)
 
     Transform player;
     PlayerController pc;
@@ -111,12 +135,19 @@ public class EntityAI : MonoBehaviour
 
     float stateTime, beamTime, waypointTimer, stuck, dormantDelay = 1f;
     float retreatLeft, stunTimer, checkTimer, repathTimer;
-    float bedaLantai, cdMuncul, cdStalk, cdStinger;
+    float bedaLantai;
     bool pendingRetreat, sawHide, prevHidden;
     Vector2 waypoint, retreatTarget, lastTarget;
     List<Vector2> path;
     int pathIndex;
     readonly Dictionary<LightZone, LightZone.State> zoneState = new Dictionary<LightZone, LightZone.State>();
+
+    // Dipakai bersama semua entity
+    static int nomorBerikut;
+    static float cdMuncul, cdStalk, cdStinger;   // jeda suara, supaya beberapa entity tidak membunyikan suara yang sama bersamaan
+    static float kontakBukaLagi;                 // waktu paling cepat entity berikutnya boleh menyentuh pemain
+    static int batasGelombang = 1;               // jumlah pemburu pada gelombang Hunt yang sedang berjalan (diundi acak)
+    int nomor;                                   // 0 = entity pertama
 
     // Level diambil dari nama scene (Level3_Survival -> 3), supaya tetap benar walau scene dimainkan langsung dari editor
     static int levelAktif = 1;
@@ -129,6 +160,88 @@ public class EntityAI : MonoBehaviour
         if (n.Length > 5 && n.StartsWith("Level") && char.IsDigit(n[5])) return n[5] - '0';
         return GameSession.Level;
     }
+
+    // ================= Jumlah dan jadwal =================
+
+    static int IndeksLevel() { return Mathf.Clamp(Level, 1, 3) - 1; }
+    static int JumlahEntity() { return faseMulai[IndeksLevel()].Length; }
+
+    // Fase paling awal entity ini boleh aktif
+    int FaseMulai()
+    {
+        var a = faseMulai[IndeksLevel()];
+        return nomor < a.Length ? a[nomor] : 0;
+    }
+
+    static int FaseIndeks(string ph)
+    {
+        switch (ph)
+        {
+            case "NORMAL":     return 0;
+            case "SUSPICIOUS": return 1;
+            case "DANGEROUS":  return 2;
+            case "CRITICAL":   return 3;
+            default:           return 4;
+        }
+    }
+
+    // ================= Gelombang Hunt (jumlah pemburu acak) =================
+
+    // Masih ada tempat untuk satu entity lagi yang berburu pada gelombang ini?
+    bool SlotHuntBebas()
+    {
+        if (debugCap == Cap.Hunt) return true;       // tes manual tidak dibatasi
+        int n = 0;
+        foreach (var e in Semua)
+            if (e != null && e != this && e.Current == State.Hunt) n++;
+        if (n == 0) return true;                      // gelombang baru: selalu boleh, batasnya diundi di Enter()
+        return n < batasGelombang;
+    }
+
+    bool AdaEntityLainBerburu()
+    {
+        foreach (var e in Semua)
+            if (e != null && e != this && e.Current == State.Hunt) return true;
+        return false;
+    }
+
+    // Undi jumlah pemburu untuk satu gelombang: 1, 2, atau 3. Peluangnya naik mengikuti fase.
+    static int UndiBatasHunt()
+    {
+        int maks = JumlahEntity();
+        if (maks <= 1) return 1;
+
+        string ph = ShiftClock.I != null ? ShiftClock.I.Phase : "NORMAL";
+        bool survival = GameSession.Mode == "Survival";
+
+        // peluang (%) untuk 1 dan 2 pemburu; sisanya = 3 pemburu
+        int p1, p2;
+        switch (ph)
+        {
+            case "CRITICAL": p1 = 50; p2 = 35; break;   // 15% tiga
+            case "FINAL":    p1 = 25; p2 = 40; break;   // 35% tiga
+            default:         p1 = 80; p2 = 20; break;   // Dangerous / Disturbance tinggi: jarang lebih dari satu
+        }
+        if (!survival) { p1 = 80; p2 = 20; }            // Ekonomi: paling banyak 2
+
+        int r = Random.Range(0, 100);
+        int n = r < p1 ? 1 : (r < p1 + p2 ? 2 : 3);
+
+        if (PlayerVitals.Health <= 50f) n = Mathf.Min(n, 2);   // HP tinggal satu sentuhan: jangan dikeroyok tiga
+        return Mathf.Clamp(n, 1, maks);
+    }
+
+    bool DekatEntityLain(Vector2 p, float jarak)
+    {
+        foreach (var e in Semua)
+        {
+            if (e == null || e == this || e.Current == State.Dormant) continue;
+            if (Vector2.Distance(e.transform.position, p) < jarak) return true;
+        }
+        return false;
+    }
+
+    static bool KontakBoleh() { return Time.time >= kontakBukaLagi; }
 
     // ================= Lantai (toko / basement) =================
 
@@ -178,27 +291,48 @@ public class EntityAI : MonoBehaviour
         TrySpawn();
     }
 
-    // Dipanggil tiap kali scene baru dimuat: buat Entity kalau scene itu level (punya ShiftClock dan LightZone)
+    // Dipanggil tiap kali scene baru dimuat: buat Entity kalau scene itu level (punya ShiftClock dan LightZone).
+    // Jumlahnya mengikuti level (lihat faseMulai).
     static void TrySpawn()
     {
         if (FindFirstObjectByType<ShiftClock>() == null) return;
         if (FindFirstObjectByType<LightZone>() == null) return;
         if (FindFirstObjectByType<EntityAI>() != null) return;
-        new GameObject("Entity").AddComponent<EntityAI>();
+
+        Semua.Clear();
+        levelAktif = HitungLevel();
+        int n = JumlahEntity();
+        for (int i = 0; i < n; i++)
+        {
+            nomorBerikut = i;
+            new GameObject(n > 1 ? "Entity " + (i + 1) : "Entity").AddComponent<EntityAI>();
+        }
     }
 
     void Awake()
     {
-        Instance = this;
+        nomor = nomorBerikut;
+        debugNomor = nomor + 1;
         levelAktif = HitungLevel();
+        Semua.Add(this);
         Current = State.Dormant;
-        PresenceMeter = 0f;
-        dormantDelay = Level >= 3 ? jedaAwalLevel3 : 1f;
+
+        if (nomor == 0)
+        {
+            Instance = this;
+            PresenceMeter = 0f;
+            cdMuncul = cdStalk = cdStinger = 0f;
+            kontakBukaLagi = 0f;
+            batasGelombang = 1;
+        }
+
+        dormantDelay = (Level >= 3 ? jedaAwalLevel3 : 1f) + nomor * jedaAntarEntity;
         BuildVisual();
     }
 
     void OnDestroy()
     {
+        Semua.Remove(this);
         if (Instance == this) Instance = null;
     }
 
@@ -217,7 +351,8 @@ public class EntityAI : MonoBehaviour
         var kb = Keyboard.current;
         if (kb != null && kb.backquoteKey.wasPressedThisFrame) showStateLabel = !showStateLabel;
 
-        if (demoHotkeys && kb != null)
+        // Tombol tes hanya mengendalikan entity pertama
+        if (demoHotkeys && nomor == 0 && kb != null)
         {
             if (kb.f6Key.wasPressedThisFrame) ForceState(State.Presence, Cap.Presence);
             if (kb.f7Key.wasPressedThisFrame) ForceState(State.Stalk, Cap.Stalk);
@@ -230,10 +365,13 @@ public class EntityAI : MonoBehaviour
         debugStateTime = stateTime;
         movedNow = false;
 
+        // Meter dan jeda suara dihitung sekali per frame (oleh entity pertama), bukan sekali per entity
         float dt0 = Time.deltaTime;
-        cdMuncul -= dt0; cdStalk -= dt0; cdStinger -= dt0;
-
-        PresenceMeter = Mathf.Max(0f, PresenceMeter - presenceDecay * Time.deltaTime);
+        if (nomor == 0)
+        {
+            cdMuncul -= dt0; cdStalk -= dt0; cdStinger -= dt0;
+            PresenceMeter = Mathf.Max(0f, PresenceMeter - presenceDecay * dt0);
+        }
         debugPresenceMeter = PresenceMeter;
 
         var clock = ShiftClock.I;
@@ -292,10 +430,14 @@ public class EntityAI : MonoBehaviour
         if (debugCap == Cap.Hunt) return State.Hunt;
 
         string ph = ShiftClock.I.Phase;
+
+        // Entity tambahan belum waktunya aktif
+        if (FaseIndeks(ph) < FaseMulai()) return State.Dormant;
+
         State s;
         switch (ph)
         {
-            case "NORMAL":     s = Level >= 3 ? State.Presence : State.Dormant; break;
+            case "NORMAL":     s = Level >= 2 ? State.Presence : State.Dormant; break;
             case "SUSPICIOUS": s = State.Presence; break;
             case "DANGEROUS":  s = State.Stalk; break;
             default:           s = State.Hunt; break;
@@ -368,7 +510,8 @@ public class EntityAI : MonoBehaviour
         string ph = ShiftClock.I.Phase;
         bool critical = ph == "CRITICAL" || ph == "FINAL";
         bool noisy = pc != null && pc.Sprinting && dist < noiseRadius && !IsLit(pp);
-        if (cap >= State.Hunt && (noisy || PlayerVitals.Disturbance >= 75f || (critical && stateTime > 6f)))
+        if (cap >= State.Hunt && SlotHuntBebas() &&
+            (noisy || PlayerVitals.Disturbance >= 75f || (critical && stateTime > 6f)))
         {
             Enter(State.Hunt);
             return;
@@ -441,7 +584,12 @@ public class EntityAI : MonoBehaviour
         path = null;
 
         if (s == State.Stalk && sebelum != State.Stalk) MainkanStalk();
-        if (s == State.Hunt && sebelum != State.Hunt) MainkanHunt();
+        if (s == State.Hunt && sebelum != State.Hunt)
+        {
+            // gelombang baru (belum ada entity lain yang berburu): undi jumlah pemburu
+            if (!AdaEntityLainBerburu()) batasGelombang = UndiBatasHunt();
+            MainkanHunt();
+        }
     }
 
     void GoDormant(float delay)
@@ -457,20 +605,25 @@ public class EntityAI : MonoBehaviour
         retreatTarget = PickFarPoint();
     }
 
-     void Contact()
+    void Contact()
     {
+        // Entity lain baru saja menyentuh pemain: jangan menumpuk serangan saat jumpscare atau stun masih berjalan
+        if (!KontakBoleh()) return;
+
         bool mematikan = PlayerVitals.Health - contactDamage <= 0f;
         bool tampil = suaraAktif && JumpscareOverlay.Mainkan();   // jumpscare dulu
 
         if (mematikan && tampil)
         {
             // Serangan terakhir: tahan kematian sampai jumpscare selesai, baru layar hasil muncul
+            kontakBukaLagi = Time.time + JumpscareOverlay.Durasi + 3f;
             stunTimer = JumpscareOverlay.Durasi + 1f;
             if (pc != null) pc.InputLocked = true;
             StartCoroutine(KontakMematikan());
             return;
         }
 
+        kontakBukaLagi = Time.time + jedaKontak;
         TerapkanKontak();
         if (pc != null) StartCoroutine(StunPlayer());
         EnterRetreat();
@@ -493,6 +646,7 @@ public class EntityAI : MonoBehaviour
 
     void PullOut()
     {
+        if (!KontakBoleh()) return;
         var h = player.GetComponent<PlayerHide>();
         if (h != null) h.Exit();
         Contact();
@@ -595,6 +749,7 @@ public class EntityAI : MonoBehaviour
 
     static bool IsLit(Vector2 p)
     {
+        if (FinalBlackout.Aktif) return false;   // blackout fase Final: seluruh map gelap
         foreach (var z in LightZone.All)
             if (Inside(z, p)) return z.Current == LightZone.State.On;
         return true;
@@ -667,7 +822,7 @@ public class EntityAI : MonoBehaviour
 
     // ================= Titik tujuan =================
 
-    // Muncul di lantai tempat pemain berada
+    // Muncul di lantai tempat pemain berada, jauh dari pemain dan dari entity lain
     bool PickSpawn(out Vector2 p)
     {
         p = Vector2.zero;
@@ -678,6 +833,7 @@ public class EntityAI : MonoBehaviour
             Vector2 c = RandomIn(zone);
             if (!IsFree(c)) continue;
             if (i < 20 && Vector2.Distance(c, player.position) < 6f) continue;
+            if (i < 20 && DekatEntityLain(c, jarakAntarEntity)) continue;
             p = c;
             return true;
         }
@@ -699,6 +855,7 @@ public class EntityAI : MonoBehaviour
         {
             Vector2 p = RandomIn(zone);
             if (!IsFree(p)) continue;
+            if (DekatEntityLain(p, 3f)) continue;     // jangan menumpuk dengan entity lain
             float score = Mathf.Abs(Vector2.Distance(p, player.position) - ring);
             if (score < bestScore) { bestScore = score; best = p; }
         }
@@ -900,8 +1057,45 @@ public class EntityAI : MonoBehaviour
         eyeL.transform.localScale = eyeR.transform.localScale = new Vector3(es, es, 1f);
 
         bool show = showStateLabel && (alpha > 0.02f || Current != State.Dormant);
-        label.text = show ? Current.ToString().ToUpper() + (stunTimer > 0f ? " (STUN)" : "") : "";
+        string nomorTeks = Semua.Count > 1 ? "#" + (nomor + 1) + " " : "";
+        label.text = show ? nomorTeks + Current.ToString().ToUpper() + (stunTimer > 0f ? " (STUN)" : "") : "";
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // Panel info di pojok kiri bawah layar (muncul saat tombol ` ditekan).
+    // Hanya ada di editor dan Development Build, jadi tidak ikut ke build rilis.
+    void OnGUI()
+    {
+        if (nomor != 0 || !showStateLabel || player == null) return;
+
+        int berburu = 0;
+        foreach (var e in Semua) if (e != null && e.Current == State.Hunt) berburu++;
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("ENTITY   level " + Level + "   fase " + (ShiftClock.I != null ? ShiftClock.I.Phase : "-") +
+                      "   kehadiran " + Mathf.RoundToInt(PresenceMeter) +
+                      "   pemburu " + berburu + "/" + batasGelombang);
+        foreach (var e in Semua)
+        {
+            if (e == null) continue;
+            string info;
+            if (e.Current == State.Dormant)
+                info = "belum muncul";
+            else
+                info = "jarak " + Vector2.Distance(e.transform.position, player.position).ToString("0.0") +
+                       " tile   lantai " + (Lantai(e.transform.position) == 0 ? "toko" : "basement");
+            sb.AppendLine("#" + (e.nomor + 1) + "   " + e.Current.ToString().ToUpper() + "   " + info);
+        }
+
+        var style = new GUIStyle(GUI.skin.box);
+        style.alignment = TextAnchor.UpperLeft;
+        style.fontSize = 16;
+        style.normal.textColor = Color.white;
+
+        float h = 30f * (Semua.Count + 1);
+        GUI.Box(new Rect(10f, Screen.height - h - 10f, 720f, h), sb.ToString(), style);
+    }
+#endif
 
     // Siluet placeholder (dipakai hanya kalau tidak ada satu pun gambar)
     static Sprite MakeBody()

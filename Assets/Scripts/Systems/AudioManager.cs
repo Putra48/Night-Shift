@@ -20,9 +20,13 @@ public class AudioManager : MonoBehaviour
     public string musikCritical = "bgm_bahaya";          // semua level: 04.00 - 05.30
     public string musikFinal = "bgm_bahaya";             // semua level: 05.30 - 06.00
 
+    [Header("Penyesuaian volume lagu (0-1, dikalikan ke volume Musik di Pengaturan)")]
+    [Range(0f, 1f)] public float gainNormalL12 = 0.30f;  // lagu fase Normal Level 1 dan 2. Terlalu keras: kecilkan (misalnya 0.3)
+
     AudioSource bgm, sfx;
     string musikSekarang = "";
     float fadeLevel = 0f;
+    float gainSekarang = 1f;      // pengali volume untuk lagu yang sedang diputar
     float cekFase;
     Coroutine fade;
     readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
@@ -62,7 +66,14 @@ public class AudioManager : MonoBehaviour
     static void Terapkan()
     {
         AudioListener.volume = volUtama;
-        if (I != null && I.bgm != null) I.bgm.volume = volMusik * I.fadeLevel;
+        if (I != null && I.bgm != null) I.bgm.volume = volMusik * I.fadeLevel * I.gainSekarang;
+    }
+
+    // Pengali volume per lagu. Lagu lain = 1 (tidak diubah).
+    float GainUntuk(string nama)
+    {
+        if (!string.IsNullOrEmpty(nama) && nama == musikNormalL12) return gainNormalL12;
+        return 1f;
     }
 
     // ---------- mulai otomatis ----------
@@ -168,10 +179,11 @@ public class AudioManager : MonoBehaviour
         while (fadeLevel > 0f)
         {
             fadeLevel = Mathf.MoveTowards(fadeLevel, 0f, Time.unscaledDeltaTime / 0.8f);
-            bgm.volume = volMusik * fadeLevel;
+            bgm.volume = volMusik * fadeLevel * gainSekarang;
             yield return null;
         }
         bgm.Stop();
+        gainSekarang = GainUntuk(nama);      // pengali lagu baru, dipasang saat volume masih 0
 
         AudioClip c = string.IsNullOrEmpty(nama) ? null : Ambil(nama, false);
         if (c == null)
@@ -187,7 +199,7 @@ public class AudioManager : MonoBehaviour
         while (fadeLevel < 1f)
         {
             fadeLevel = Mathf.MoveTowards(fadeLevel, 1f, Time.unscaledDeltaTime / 1.5f);
-            bgm.volume = volMusik * fadeLevel;
+            bgm.volume = volMusik * fadeLevel * gainSekarang;
             yield return null;
         }
     }

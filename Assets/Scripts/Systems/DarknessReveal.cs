@@ -1,36 +1,25 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Pasang di Player. Membuat "lubang" di overlay gelap:
-// - kerucut senter (kerucut 90 derajat, radius 4 tile), hanya saat senter menyala
-// - lingkaran kecil di sekitar karakter (opsional): isi Ambient Radius = 0 untuk mematikannya,
-//   supaya di zona gelap hanya sorot senter yang terlihat.
+// Pasang di Player. Membuat "lubang" di overlay gelap hanya berupa kerucut senter
+// (kerucut 90 derajat, radius 4 tile). Tidak ada lingkaran di sekitar karakter, di semua level dan mode.
 public class DarknessReveal : MonoBehaviour
 {
-    [Tooltip("0 = tanpa lingkaran di sekitar pemain (hanya sorot senter). Isi 0.5 sampai 1.6 kalau mau ada cahaya kecil.")]
-    public float ambientRadius = 0f;
+    [HideInInspector] public float ambientRadius = 0f;   // tidak dipakai lagi (dibiarkan supaya scene lama tidak error)
     public float coneRadius = 4f;
     public float coneAngle = 90f;
     public Vector2 originOffset = new Vector2(0f, 0.6f);
 
-    Transform ambient, cone;
+    Transform cone;
     Camera cam;
 
     void Start()
     {
         cam = Camera.main;
 
-        // lingkaran hanya dibuat kalau radiusnya lebih dari 0 (0 membuat sprite rusak)
-        if (ambientRadius > 0.01f)
-        {
-            var a = new GameObject("RevealLingkaran");
-            a.transform.SetParent(transform, false);
-            a.transform.localPosition = originOffset;
-            var am = a.AddComponent<SpriteMask>();
-            am.sprite = MakeCircle(ambientRadius, 128);
-            am.alphaCutoff = 0.2f;
-            ambient = a.transform;
-        }
+        // buang sisa lingkaran kalau ada (misalnya dari versi lama yang tersimpan di prefab)
+        foreach (Transform child in transform)
+            if (child.name == "RevealLingkaran") Destroy(child.gameObject);
 
         var c = new GameObject("RevealKerucut");
         c.transform.SetParent(transform, false);
@@ -62,22 +51,6 @@ public class DarknessReveal : MonoBehaviour
             float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
             cone.rotation = Quaternion.Euler(0f, 0f, ang);
         }
-    }
-
-    static Sprite MakeCircle(float radiusUnits, int px)
-    {
-        var tex = new Texture2D(px, px, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Bilinear;
-        float c = (px - 1) / 2f;
-        for (int y = 0; y < px; y++)
-            for (int x = 0; x < px; x++)
-            {
-                float d = Vector2.Distance(new Vector2(x, y), new Vector2(c, c));
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, d <= px * 0.5f ? 1f : 0f));
-            }
-        tex.Apply();
-        float ppu = px / (radiusUnits * 2f);
-        return Sprite.Create(tex, new Rect(0, 0, px, px), new Vector2(0.5f, 0.5f), ppu);
     }
 
     // Kerucut menghadap atas, ujung (apex) di tengah-bawah gambar.
