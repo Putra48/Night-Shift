@@ -5,8 +5,10 @@ using UnityEngine.SceneManagement;
 // Fenomena F04, F05, F07 (GDD): hanya Level 2 dan 3 (Level 1 hanya F01-F03). Dibuat otomatis, tidak perlu dipasang di scene.
 //   F04 suara langkah dari area kosong : periksa sumber suara (tahan E). Palsu atau nyata.
 //   F05 alarm chiller                  : alarm berbunyi di chiller, periksa (tahan E). Palsu atau nyata.
-//   F07 jejak entity                   : jejak basah menunjuk arah entity. Selalu nyata. Setelah diperiksa muncul petunjuk posisi entity.
+//   F07 jejak entity                   : jejak basah mengikuti rute entity (lewat TileNav). Selalu nyata.
+//                                        Setelah diperiksa muncul petunjuk posisi entity.
 // Palsu: +5 skor, "Ternyata bukan apa-apa" (R06). Nyata: kehadiran entity +25 (R07).
+// Titik F04 dan F07 selalu di lantai yang bisa dijangkau pemain (tidak di dalam dinding).
 // Fenomena yang tidak diperiksa menghilang sendiri setelah "umurFenomena" detik, tanpa penalti.
 public class FenomenaTambahan : MonoBehaviour
 {
@@ -28,6 +30,10 @@ public class FenomenaTambahan : MonoBehaviour
     [Header("F05 alarm chiller")]
     [Range(0f, 1f)] public float volumeAlarm = 0.6f;
     public float jarakAlarm = 30f;
+
+    [Header("F07 jejak")]
+    public int jumlahJejak = 5;
+    public float jarakJejak = 0.9f;
 
     [Header("Tes cepat (saat Play)")]
     public bool tesF04Nyata;
@@ -139,7 +145,7 @@ public class FenomenaTambahan : MonoBehaviour
             if (t4 <= 0f)
             {
                 t4 = Jeda(ph, 1f);
-                if (!Ada(4)) MulaiF04(Random.value < LightPhenomenon.RealChance(ph));
+                if (!Ada(4) && !MulaiF04(Random.value < LightPhenomenon.RealChance(ph))) t4 = 15f;
             }
         }
         if (f05Alarm)
@@ -268,7 +274,7 @@ public class FenomenaTambahan : MonoBehaviour
     bool MulaiF04(bool nyata)
     {
         Vector2 p;
-        if (!PilihTitik(6f, 28f, out p)) return false;
+        if (!PilihTitik(6f, 28f, true, out p)) return false;
 
         var go = new GameObject("SumberSuara");
         go.transform.position = p;
@@ -377,40 +383,53 @@ public class FenomenaTambahan : MonoBehaviour
 
     // ================= F07: jejak entity =================
 
+    // Jejak mengikuti rute jalan dari titik awal menuju entity terdekat (rute yang sama dengan pathfinding entity),
+    // jadi selalu jatuh di lantai yang bisa dilalui, tidak menembus dinding.
     bool MulaiF07()
     {
         var e = EntitasTerdekat();
         if (e == null) return false;
 
-        Vector2 p;
-        if (!PilihTitik(5f, 14f, out p)) return false;
-
-        Vector2 arah = (Vector2)e.transform.position - p;
-        if (arah.sqrMagnitude < 0.01f) arah = Vector2.up;
-        arah.Normalize();
-        Vector2 sisi = new Vector2(-arah.y, arah.x);
-        float sudut = Mathf.Atan2(arah.y, arah.x) * Mathf.Rad2Deg - 90f;
-
-        var a = new Aktif { tipe = 7, nyata = true, umur = umurFenomena };
-        Transform pertama = null;
-        for (int i = 0; i < 5; i++)
+        for (int coba = 0; coba < 6; coba++)
         {
-            Vector2 q = p + arah * (i * 0.9f) + sisi * (i % 2 == 0 ? 0.22f : -0.22f);
-            var go = new GameObject("Jejak");
-            go.transform.position = q;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, sudut);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = Jejak();
-            sr.sortingOrder = Mathf.RoundToInt(-q.y * 10f) - 5;
-            a.objek.Add(go);
-            if (pertama == null) pertama = go.transform;
-        }
-        a.task = BuatTask("Periksa jejak basah", "Periksa jejak basah", pertama, "jejak");
-        aktif.Add(a);
+            Vector2 p;
+            if (!PilihTitik(5f, 14f, true, out p)) return false;
+            if (!Bebas(p, 0.5f)) continue;
 
-        ShiftStats.PhenomenaTotal++;
-        NightHUD.Say("Ada jejak basah di lantai...", 4f);
-        return true;
+            var garis = Jalur(p, e.transform.position);
+            if (garis == null) continue;
+
+            var titik = TitikSepanjang(garis, jarakJejak, Mathf.Max(3, jumlahJejak));
+            if (titik.Count < 3) continue;
+
+            var a = new Aktif { tipe = 7, nyata = true, umur = umurFenomena };
+            Transform pertama = null;
+            for (int i = 0; i < titik.Count; i++)
+            {
+                Vector2 arah = i < titik.Count - 1 ? titik[i + 1] - titik[i] : titik[i] - titik[i - 1];
+                if (arah.sqrMagnitude < 0.0001f) arah = Vector2.up;
+                arah.Normalize();
+                Vector2 sisi = new Vector2(-arah.y, arah.x);
+                Vector2 q = titik[i] + sisi * (i % 2 == 0 ? 0.2f : -0.2f);
+                float sudut = Mathf.Atan2(arah.y, arah.x) * Mathf.Rad2Deg - 90f;
+
+                var go = new GameObject("Jejak");
+                go.transform.position = q;
+                go.transform.rotation = Quaternion.Euler(0f, 0f, sudut);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = Jejak();
+                sr.sortingOrder = Mathf.RoundToInt(-q.y * 10f);
+                a.objek.Add(go);
+                if (pertama == null) pertama = go.transform;
+            }
+            a.task = BuatTask("Periksa jejak basah", "Periksa jejak basah", pertama, "jejak");
+            aktif.Add(a);
+
+            ShiftStats.PhenomenaTotal++;
+            NightHUD.Say("Ada jejak basah di lantai...", 4f);
+            return true;
+        }
+        return false;
     }
 
     void PetunjukEntitas()
@@ -454,7 +473,7 @@ public class FenomenaTambahan : MonoBehaviour
         return best;
     }
 
-    // ================= Titik dan zona =================
+    // ================= Titik, rute, dan zona =================
 
     static bool ZonaBasement(LightZone z)
     {
@@ -483,20 +502,78 @@ public class FenomenaTambahan : MonoBehaviour
         return "area gelap";
     }
 
-    static bool Bebas(Vector2 p)
+    // Tidak ada collider (dinding, rak, perabot) dalam lingkaran r di sekitar titik p
+    static bool Bebas(Vector2 p, float r)
     {
-        foreach (var h in Physics2D.OverlapCircleAll(p, 0.3f))
+        foreach (var h in Physics2D.OverlapCircleAll(p, r))
         {
             if (h.isTrigger) continue;
             if (h.CompareTag("Player")) continue;
             if (h.GetComponentInParent<CustomerAI>() != null) continue;
+            if (h.GetComponent<Door>() != null) continue;
             return false;
         }
         return true;
     }
 
-    // Titik acak di lantai yang sama dengan pemain, dengan jarak minD sampai maxD dari pemain
-    bool PilihTitik(float minD, float maxD, out Vector2 p)
+    // Garis lurus a-b tidak tertahan collider apa pun
+    static bool Lurus(Vector2 a, Vector2 b)
+    {
+        Vector2 d = b - a;
+        float dist = d.magnitude;
+        if (dist < 0.05f) return true;
+        foreach (var h in Physics2D.CircleCastAll(a, 0.25f, d / dist, dist))
+        {
+            if (h.collider == null || h.collider.isTrigger) continue;
+            if (h.collider.CompareTag("Player")) continue;
+            if (h.collider.GetComponentInParent<CustomerAI>() != null) continue;
+            if (h.collider.GetComponent<Door>() != null) continue;
+            return false;
+        }
+        return true;
+    }
+
+    // Rute jalan dari a ke b lewat TileNav (daftar titik, dimulai dari a). null kalau tidak ada jalan.
+    static List<Vector2> Jalur(Vector2 a, Vector2 b)
+    {
+        var hasil = new List<Vector2> { a };
+        if (TileNav.Instance != null)
+        {
+            var p = TileNav.Instance.FindPath(a, b);
+            if (p == null || p.Count == 0) return null;
+            if (p.Count == 1 && !Lurus(a, p[0])) return null;    // TileNav gagal menemukan jalan
+            hasil.AddRange(p);
+            return hasil;
+        }
+        if (!Lurus(a, b)) return null;
+        hasil.Add(b);
+        return hasil;
+    }
+
+    // Titik-titik berjarak "jarak" sepanjang garis patah, dimulai dari titik pertama
+    static List<Vector2> TitikSepanjang(List<Vector2> garis, float jarak, int jumlah)
+    {
+        var hasil = new List<Vector2> { garis[0] };
+        float target = jarak;
+        float tempuh = 0f;
+        for (int i = 0; i < garis.Count - 1 && hasil.Count < jumlah; i++)
+        {
+            Vector2 a = garis[i], b = garis[i + 1];
+            float seg = Vector2.Distance(a, b);
+            if (seg < 0.001f) continue;
+            while (tempuh + seg >= target && hasil.Count < jumlah)
+            {
+                hasil.Add(Vector2.Lerp(a, b, (target - tempuh) / seg));
+                target += jarak;
+            }
+            tempuh += seg;
+        }
+        return hasil;
+    }
+
+    // Titik acak di lantai yang sama dengan pemain, jarak minD sampai maxD dari pemain.
+    // cekJalan = true: titik harus punya ruang kosong dan bisa dijangkau pemain (bukan di dalam dinding atau ruang tertutup).
+    bool PilihTitik(float minD, float maxD, bool cekJalan, out Vector2 p)
     {
         p = Vector2.zero;
         bool basement = DiBasement(player.position);
@@ -505,14 +582,22 @@ public class FenomenaTambahan : MonoBehaviour
             if (ZonaBasement(z) == basement) calon.Add(z);
         if (calon.Count == 0) return false;
 
-        for (int i = 0; i < 40; i++)
+        int cekRute = 0;
+        for (int i = 0; i < 60; i++)
         {
             var z = calon[Random.Range(0, calon.Count)];
             Vector2 c = z.transform.position;
             Vector2 q = c + new Vector2(Random.Range(-0.5f, 0.5f) * z.size.x, Random.Range(-0.5f, 0.5f) * z.size.y);
             float d = Vector2.Distance(q, player.position);
             if (d < minD || d > maxD) continue;
-            if (!Bebas(q)) continue;
+            if (!Bebas(q, cekJalan ? 0.45f : 0.3f)) continue;
+
+            if (cekJalan)
+            {
+                if (cekRute >= 6) break;               // batasi pencarian rute supaya tidak berat
+                cekRute++;
+                if (Jalur(player.position, q) == null) continue;
+            }
             p = q;
             return true;
         }
