@@ -487,9 +487,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LightZone
   zoneName: Kasir
   size: {x: 9, y: 13}
+  breakerGroup: 0
+  mulaiGelap: 0
   darkAlphaEkonomi: 0.55
   darkAlphaSurvival: 0.94
   overlayOrder: 4000
+  suaraKedip: 1
+  namaSuaraKedip: sfx_lampu_kedip
+  suaraTiapKedip: 0
+  jarakSuara: 40
+  logSuara: 1
   testOff: 0
 --- !u!1 &165834623
 GameObject:
@@ -605,6 +612,11 @@ MonoBehaviour:
   randomOpenInSurvival: 0
   randomInterval: {x: 30, y: 60}
   randomOpenTime: 4
+  suaraBuka: 1
+  suaraTutup: 1
+  namaSuaraTutup: sfx_pintu_tutup
+  pakaiLonceng: 0
+  suaraMasuk: sfx_pintu_masuk
 --- !u!114 &165834627
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1019,6 +1031,7 @@ MonoBehaviour:
   radius: 1.5
   holdTime: 2
   scorePerCustomer: 10
+  tampilkanLog: 1
 --- !u!114 &411554533
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1042,6 +1055,8 @@ MonoBehaviour:
   entranceDoors:
   - {fileID: 165834626}
   doorOpenTime: 3.5
+  suaraMasuk: sfx_pintu_masuk
+  suaraKeluar: sfx_pintu_keluar
   firstDelay: 3
   interval: {x: 20, y: 35}
   maxCustomers: 2
@@ -1492,9 +1507,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LightZone
   zoneName: Lorong B
   size: {x: 10, y: 13}
+  breakerGroup: 0
+  mulaiGelap: 0
   darkAlphaEkonomi: 0.55
   darkAlphaSurvival: 0.94
   overlayOrder: 4000
+  suaraKedip: 1
+  namaSuaraKedip: sfx_lampu_kedip
+  suaraTiapKedip: 0
+  jarakSuara: 40
+  logSuara: 1
   testOff: 0
 --- !u!1 &489750626
 GameObject:
@@ -1551,6 +1573,11 @@ MonoBehaviour:
   randomOpenInSurvival: 0
   randomInterval: {x: 30, y: 60}
   randomOpenTime: 4
+  suaraBuka: 1
+  suaraTutup: 1
+  namaSuaraTutup: sfx_pintu_tutup
+  pakaiLonceng: 0
+  suaraMasuk: sfx_pintu_masuk
 --- !u!61 &489750629
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -1896,7 +1923,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 1974168142}
+  mapOrigin: {x: 0, y: 0}
   mapSize: {x: 30, y: 18}
+  akarPeta: {fileID: 0}
+  hitungOtomatis: 0
+  otomatisDiLevel3: 1
+  kelonggaran: 0
+  akarBawahTanah: {fileID: 0}
+  areaBawahTanah:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 0
+    height: 0
 --- !u!1 &528581868
 GameObject:
   m_ObjectHideFlags: 0
@@ -2605,9 +2644,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LightZone
   zoneName: Gudang
   size: {x: 30, y: 5}
+  breakerGroup: 0
+  mulaiGelap: 0
   darkAlphaEkonomi: 0.55
   darkAlphaSurvival: 0.94
   overlayOrder: 4000
+  suaraKedip: 1
+  namaSuaraKedip: sfx_lampu_kedip
+  suaraTiapKedip: 0
+  jarakSuara: 40
+  logSuara: 1
   testOff: 0
 --- !u!1 &734972681
 GameObject:
@@ -3288,6 +3334,11 @@ MonoBehaviour:
   randomOpenInSurvival: 0
   randomInterval: {x: 30, y: 60}
   randomOpenTime: 4
+  suaraBuka: 1
+  suaraTutup: 1
+  namaSuaraTutup: sfx_pintu_tutup
+  pakaiLonceng: 0
+  suaraMasuk: sfx_pintu_masuk
 --- !u!61 &925352032
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -3527,6 +3578,158 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TaskSpot
   kind: 2
   label: Chiller1
+--- !u!1 &1000734579
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1000734580}
+  - component: {fileID: 1000734583}
+  - component: {fileID: 1000734582}
+  - component: {fileID: 1000734581}
+  m_Layer: 0
+  m_Name: DinVer_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1000734580
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000734579}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 30.5, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1124154634}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!61 &1000734581
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000734579}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0.015247107, y: 8.9970455}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0}
+    oldSize: {x: 1, y: 1}
+    newSize: {x: 1, y: 18.5}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 2
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 0.97978735, y: 18.029175}
+  m_EdgeRadius: 0
+--- !u!114 &1000734582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000734579}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c15679d48dc50c4ba0014787a56f723, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YSort
+  yOffset: 0
+--- !u!212 &1000734583
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000734579}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 21300000, guid: af726fa02cd455342ba19c6edfb5b54f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 2
+  m_Size: {x: 1, y: 18.5}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
 --- !u!1 &1033468253
 GameObject:
   m_ObjectHideFlags: 0
@@ -3860,6 +4063,8 @@ Transform:
   - {fileID: 813046098}
   - {fileID: 1399536671}
   - {fileID: 2031269237}
+  - {fileID: 1653124115}
+  - {fileID: 1000734580}
   m_Father: {fileID: 2131774994}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1132622310
@@ -4074,9 +4279,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 80c0d4d2206409c4c83da5a99a9021cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EntityAI
+  debugNomor: 0
   debugState: 0
   debugStateTime: 0
   debugPresenceMeter: 0
+  debugLantaiEntity: 0
+  debugLantaiPemain: 0
   presenceFps: 4
   stalkFps: 5
   huntFps: 10
@@ -4098,8 +4306,19 @@ MonoBehaviour:
   sawHideDistance: 6
   beamRetreatTime: 1.2
   huntBeamRetreatTime: 2.5
+  jedaAntarEntity: 8
+  jarakAntarEntity: 6
+  jedaKontak: 2.5
+  jedaAwalLevel3: 15
+  jedaBedaLantai: 3
   presenceDecay: 1.5
   presenceMinRing: 3
+  suaraAktif: 1
+  teksSuara: 1
+  jarakSuaraMax: 16
+  cooldownMuncul: 25
+  cooldownStalk: 20
+  cooldownStinger: 12
   presenceSprite: {fileID: 0}
   stalkSprite: {fileID: 0}
   huntSprite: {fileID: 0}
@@ -5867,10 +6086,169 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LightZone
   zoneName: Lorong A
   size: {x: 11, y: 13}
+  breakerGroup: 0
+  mulaiGelap: 0
   darkAlphaEkonomi: 0.55
   darkAlphaSurvival: 0.94
   overlayOrder: 4000
+  suaraKedip: 1
+  namaSuaraKedip: sfx_lampu_kedip
+  suaraTiapKedip: 0
+  jarakSuara: 40
+  logSuara: 1
   testOff: 0
+--- !u!1 &1653124114
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1653124115}
+  - component: {fileID: 1653124118}
+  - component: {fileID: 1653124117}
+  - component: {fileID: 1653124116}
+  m_Layer: 0
+  m_Name: DinVer_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1653124115
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1653124114}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.5, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1124154634}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!61 &1653124116
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1653124114}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0.015247107, y: 8.9970455}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0}
+    oldSize: {x: 1, y: 1}
+    newSize: {x: 1, y: 18.5}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 2
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 0.97978735, y: 18.029175}
+  m_EdgeRadius: 0
+--- !u!114 &1653124117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1653124114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c15679d48dc50c4ba0014787a56f723, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YSort
+  yOffset: 0
+--- !u!212 &1653124118
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1653124114}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 21300000, guid: af726fa02cd455342ba19c6edfb5b54f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 2
+  m_Size: {x: 1, y: 18.5}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
 --- !u!1 &1669678861
 GameObject:
   m_ObjectHideFlags: 0
@@ -7001,6 +7379,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LightPhenomenon
   triggerRealNow: 0
   triggerFakeNow: 0
+  triggerBreakerTripNow: 0
 --- !u!4 &1894891696
 Transform:
   m_ObjectHideFlags: 0
@@ -7352,6 +7731,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BreakerPanel
   holdSeconds: 2
+  nomorPanel: 0
+  tugasZonaGelapAwal: 1
 --- !u!1 &1950601593
 GameObject:
   m_ObjectHideFlags: 0
